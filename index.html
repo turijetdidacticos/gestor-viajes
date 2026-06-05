@@ -1,0 +1,2122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turijet · Gestión Operativa</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+<script src="https://unpkg.com/exceljs@4.3.0/dist/exceljs.min.js"></script>
+<script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+:root {
+  --teal: #00C4B4;
+  --teal-dark: #009688;
+  --teal-light: #E0F7F5;
+  --teal-glow: rgba(0,196,180,0.15);
+  --navy: #0D1B2A;
+  --slate: #2C3E50;
+  --muted: #7D8FA3;
+  --bg: #F2F5F9;
+  --card: #FFFFFF;
+  --border: #E4EAF2;
+  --red: #FF5252;
+  --green: #2ECC71;
+  --shadow-sm: 0 2px 8px rgba(13,27,42,0.04);
+  --shadow-md: 0 10px 30px rgba(13,27,42,0.08);
+  --radius: 16px;
+  --font-display: 'Syne', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); background: var(--bg); color: var(--navy); display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: 280px; background: var(--navy); color: white; display: flex; flex-direction: column; padding: 2rem 1.5rem; justify-content: space-between; z-index: 10; }
+.brand { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 3rem; }
+.brand-logo { width: 40px; height: 40px; background: var(--teal); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--navy); font-size: 1.5rem; font-weight: 800; font-family: var(--font-display); }
+.brand-text h1 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; }
+.brand-text p { font-size: 0.75rem; color: var(--teal); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+.nav-menu { display: flex; flex-direction: column; gap: 0.5rem; flex-grow: 1; }
+.nav-item { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; color: rgba(255,255,255,0.6); text-decoration: none; border-radius: 12px; font-weight: 500; transition: all 0.2s ease; cursor: pointer; }
+.nav-item:hover, .nav-item.active { color: white; background: rgba(255,255,255,0.05); }
+.nav-item.active { background: var(--teal); color: var(--navy); font-weight: 600; }
+.nav-item i { font-size: 1.25rem; }
+.nav-counter { margin-left: auto; background: rgba(255,255,255,0.1); padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; color: white; }
+.nav-item.active .nav-counter { background: var(--navy); color: var(--teal); font-weight: 700; }
+.sidebar-footer { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1.5rem; }
+.btn-backup-container { display: flex; gap: 0.5rem; }
+.btn-sidebar { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: white; cursor: pointer; font-size: 0.85rem; font-family: var(--font-sans); font-weight: 500; transition: all 0.2s; }
+.btn-sidebar:hover { background: rgba(255,255,255,0.1); border-color: white; }
+.main-content { flex-grow: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; position: relative; }
+.header { height: 88px; background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 2.5rem; }
+.header-title h2 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--navy); }
+.header-actions { display: flex; align-items: center; gap: 1rem; }
+.btn-primary { background: var(--navy); color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 12px; font-family: var(--font-sans); font-weight: 600; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(13,27,42,0.1); }
+.btn-primary:hover { background: var(--teal); color: var(--navy); transform: translateY(-1px); box-shadow: 0 6px 16px var(--teal-glow); }
+.view-container { flex-grow: 1; padding: 2.5rem; overflow-y: auto; display: none; }
+.view-container.active { display: block; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2.5rem; }
+.stat-card { background: var(--card); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 1.25rem; }
+.stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+.stat-icon.blue { background: #EBF3FF; color: #3B82F6; }
+.stat-icon.green { background: #EAFAF1; color: var(--green); }
+.stat-icon.purple { background: #F3E8FF; color: #9333EA; }
+.stat-icon.orange { background: #FFF4E5; color: #F59E0B; }
+.stat-info p { font-size: 0.85rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem; }
+.stat-info h3 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--navy); }
+.section-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 2rem; }
+.card-header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.card-header h3 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+.search-wrapper { position: relative; width: 300px; }
+.search-wrapper i { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1.1rem; }
+.search-input { width: 100%; padding: 0.6rem 1rem 0.6rem 2.75rem; border-radius: 10px; border: 1px solid var(--border); font-family: var(--font-sans); font-size: 0.9rem; color: var(--navy); transition: all 0.2s; }
+.search-input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); }
+.table-responsive { width: 100%; overflow-x: auto; }
+.custom-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+.custom-table th { background: #F8FAFC; padding: 1rem 2rem; color: var(--slate); font-weight: 600; border-bottom: 1px solid var(--border); }
+.custom-table td { padding: 1.25rem 2rem; border-bottom: 1px solid var(--border); color: var(--navy); vertical-align: middle; }
+.custom-table tr:last-child td { border-bottom: none; }
+.custom-table tr:hover td { background: #F8FAFC; }
+.nro-interno-badge { background: var(--bg); padding: 0.35rem 0.75rem; border-radius: 8px; font-weight: 600; font-size: 0.8rem; color: var(--slate); border: 1px solid var(--border); display: inline-block; }
+.pax-badge { background: var(--teal-light); color: var(--teal-dark); padding: 0.25rem 0.6rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; }
+.actions-cell { display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center; }
+.btn-icon { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border); background: white; color: var(--slate); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.btn-icon:hover { border-color: var(--navy); background: var(--navy); color: white; }
+.btn-icon.btn-delete:hover { border-color: var(--red); background: var(--red); color: white; }
+
+/* Botón Verde Estético de Acción Rápida para Excel */
+.btn-action-excel { background-color: #E2FBF5; border: 1px solid #A7F3D0; color: #047857; }
+.btn-action-excel:hover { background-color: #047857; border-color: #047857; color: white; }
+
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(13,27,42,0.4); backdrop-filter: blur(4px); z-index: 100; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.25s ease; }
+.modal-overlay.active { display: flex; opacity: 1; }
+.modal-container { background: var(--card); border-radius: var(--radius); width: 100%; max-width: 720px; box-shadow: var(--shadow-md); border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; transform: scale(0.95); transition: transform 0.25s ease; position: relative; }
+.modal-overlay.active .modal-container { transform: scale(1); }
+.modal-header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; border-top-left-radius: var(--radius); border-top-right-radius: var(--radius); }
+.modal-header h3 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; color: var(--navy); }
+.btn-close-modal { background: none; border: none; font-size: 1.5rem; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: color 0.2s; }
+.btn-close-modal:hover { color: var(--navy); }
+.modal-body { padding: 2rem; }
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+.form-group.full-width { grid-column: span 2; }
+.form-group label { font-size: 0.85rem; font-weight: 600; color: var(--slate); display: flex; align-items: center; gap: 0.35rem; }
+.form-control { padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--border); font-family: var(--font-sans); font-size: 0.9rem; color: var(--navy); transition: all 0.2s; background: #FAFAFA; }
+.form-control:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); background: white; }
+textarea.form-control { resize: vertical; min-height: 100px; font-family: var(--font-sans); }
+.ocr-zone { background: var(--teal-light); border: 2px dashed var(--teal); border-radius: 12px; padding: 1.25rem; text-align: center; margin-bottom: 1.5rem; cursor: pointer; position: relative; transition: all 0.2s; }
+.ocr-zone:hover { background: rgba(0,196,180,0.1); }
+.ocr-zone input[type="file"] { position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.ocr-content i { font-size: 1.75rem; color: var(--teal-dark); margin-bottom: 0.35rem; display: inline-block; }
+.ocr-content p { font-size: 0.85rem; font-weight: 600; color: var(--teal-dark); }
+.ocr-content span { font-size: 0.75rem; color: var(--muted); display: block; margin-top: 0.2rem; }
+.modal-footer { padding: 1.5rem 2rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 1rem; background: #F8FAFC; border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius); }
+.btn-secondary { background: white; color: var(--slate); border: 1px solid var(--border); padding: 0.8rem 1.5rem; border-radius: 12px; font-family: var(--font-sans); font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; }
+.btn-secondary:hover { background: #F8FAFC; border-color: var(--slate); }
+.ocr-loading-overlay { display: none; position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.9); border-radius:12px; align-items:center; justify-content:center; flex-direction:column; gap:0.5rem; }
+.ocr-loading-overlay.active { display: flex; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--teal); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--navy); color: white; padding: 1rem 1.5rem; border-radius: 12px; box-shadow: var(--shadow-md); display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; font-weight: 500; transform: translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000; pointer-events: none; }
+.toast.active { transform: translateY(0); opacity: 1; }
+.toast i { font-size: 1.25rem; color: var(--teal); }
+.cal-wrapper { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); padding: 2rem; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+.cal-nav-buttons { display: flex; gap: 0.5rem; }
+.cal-month-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--navy); text-transform: capitalize; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; }
+.cal-day-label { text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 0.5rem 0; }
+.cal-cell { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; min-height: 110px; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; transition: background 0.2s; }
+.cal-cell.empty { background: transparent; border-color: transparent; }
+.cal-cell.today { background: var(--teal-light); border-color: var(--teal); }
+.cal-day-num { font-size: 0.85rem; font-weight: 700; color: var(--slate); margin-bottom: 0.25rem; }
+.cal-cell.today .cal-day-num { color: var(--teal-dark); }
+.cal-event { font-size: 0.72rem; padding: 0.35rem 0.5rem; border-radius: 6px; font-weight: 600; line-height: 1.2; cursor: pointer; border-left: 3px solid rgba(0,0,0,0.2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: transform 0.1s; color: var(--navy); }
+.cal-event:hover { transform: translateY(-1px); filter: brightness(0.95); }
+.view-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.view-header-flex h2 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; }
+
+/* ── Estructura de Control de Turnos Operativos ── */
+.turnos-split { display: grid; grid-template-columns: 320px 1fr; gap: 2rem; height: calc(100vh - 180px); overflow: hidden; position: relative; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+/* Clase para colapsar inteligentemente la barra lateral */
+.turnos-split.panel-oculto { grid-template-columns: 0px 1fr; gap: 0rem; }
+
+.turnos-sidebar { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; overflow-y: auto; box-shadow: var(--shadow-sm); transition: opacity 0.2s; }
+.turnos-split.panel-oculto .turnos-sidebar { opacity: 0; pointer-events: none; padding: 0; border: none; }
+
+.turnos-main { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; overflow-y: auto; box-shadow: var(--shadow-sm); position: relative; }
+
+/* Botón flotante para restaurar la lista lateral */
+.btn-restaurar-lista { position: absolute; left: 10px; top: 15px; display: none; z-index: 50; padding: 0.5rem 0.85rem; background: var(--navy); color: white; border: none; border-radius: 8px; font-family: var(--font-sans); font-weight: 600; font-size: 0.78rem; cursor: pointer; align-items: center; gap: 0.35rem; box-shadow: var(--shadow-md); }
+.turnos-split.panel-oculto .btn-restaurar-lista { display: inline-flex; }
+
+.list-group-title { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; padding-left: 0.25rem; }
+.turno-sidebar-item { display: flex; flex-direction: column; gap: 0.25rem; padding: 1rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.2s; background: #FAFAFA; }
+.turno-sidebar-item:hover { border-color: var(--slate); background: white; }
+.turno-sidebar-item.active { background: var(--navy); color: white; border-color: var(--navy); }
+.turno-sidebar-item h4 { font-size: 0.85rem; font-weight: 700; }
+.turno-sidebar-item p { font-size: 0.75rem; opacity: 0.8; }
+.turno-sidebar-item .meta-row { display: flex; justify-content: space-between; font-size: 0.72rem; margin-top: 0.4rem; font-weight: 600; }
+.turno-sidebar-item.active p, .turno-sidebar-item.active .meta-row { color: rgba(255,255,255,0.8); }
+.empty-state-pane { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; color: var(--muted); gap: 1rem; }
+.empty-state-pane i { font-size: 3rem; color: var(--border); }
+.turno-detail-title { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; margin-bottom: 0.25rem; }
+.turno-detail-subtitle { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.turno-detail-subtitle span { display: flex; align-items: center; gap: 0.35rem; }
+.turno-sub-section { margin-bottom: 2rem; }
+.turno-sub-section h3 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+.checklist-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+.check-item { display: flex; align-items: flex-start; gap: 0.75rem; padding: 1rem; border: 1px solid var(--border); border-radius: 10px; background: #F8FAFC; transition: all 0.2s; cursor: pointer; }
+.check-item:hover { border-color: var(--slate); background: white; }
+.check-item input[type="checkbox"] { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--border); accent-color: var(--teal); cursor: pointer; margin-top: 0.1rem; }
+.check-text { display: flex; flex-direction: column; gap: 0.15rem; flex-grow: 1; }
+.check-title { font-size: 0.85rem; font-weight: 600; color: var(--navy); }
+.check-item.checked { background: #EAFAF1; border-color: rgba(46,204,113,0.3); }
+.check-item.checked .check-title { text-decoration: line-through; color: var(--muted); }
+.check-obs-input { width: 100%; border: none; background: transparent; font-family: var(--font-sans); font-size: 0.75rem; color: var(--slate); border-bottom: 1px dashed var(--border); padding: 0.2rem 0; margin-top: 0.4rem; }
+.check-obs-input:focus { outline: none; border-color: var(--teal); }
+.turno-header-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; background: #F8FAFC; padding: 1rem 1.5rem; border-radius: 12px; border: 1px solid var(--border); flex-wrap: wrap; gap: 1rem; }
+.coord-assign { display: flex; align-items: center; gap: 0.75rem; }
+.coord-assign label { font-size: 0.85rem; font-weight: 700; color: var(--slate); }
+.coord-select { padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid var(--border); font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; color: var(--navy); background: white; outline: none; }
+.btn-save-turno { background: var(--teal); color: var(--navy); border: none; padding: 0.6rem 1.2rem; border-radius: 8px; font-family: var(--font-sans); font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 0.35rem; box-shadow: 0 2px 6px var(--teal-glow); transition: all 0.2s; }
+.btn-save-turno:hover { background: var(--teal-dark); color: white; transform: translateY(-1px); }
+.pill-group { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.25rem; }
+.pill-sub { font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; background: rgba(0,0,0,0.06); color: var(--slate); font-weight: 600; }
+
+/* ── Turno Item avanzado ── */
+.turno-item-card { background: #FAFAFA; border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 0.75rem; transition: all 0.2s; }
+.turno-item-card:hover { border-color: #c0cbd8; background: white; }
+.turno-item-card.state-confirmado { background: #EAFAF1; border-color: rgba(46,204,113,0.35); }
+.turno-item-card.state-solicitado { background: #FFF8E1; border-color: rgba(245,158,11,0.4); }
+.turno-item-card.state-no-requiere { background: #F8FAFC; opacity: 0.72; }
+.turno-item-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.turno-item-name { font-size: 0.875rem; font-weight: 600; color: var(--navy); flex-grow: 1; }
+.turno-item-status-badge { font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 20px; white-space: nowrap; }
+.badge-confirmado { background: #D5F5E3; color: #1D8348; }
+.badge-solicitado { background: #FEF9C3; color: #92400E; }
+.badge-pendiente { background: #F3E8FF; color: #6B21A8; }
+.badge-no-requiere { background: #E4EAF2; color: var(--muted); }
+.turno-item-controls { display: flex; gap: 1.25rem; margin-top: 0.85rem; flex-wrap: wrap; align-items: center; }
+.control-group { display: flex; flex-direction: column; gap: 0.25rem; }
+.control-group label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.toggle-row { display: flex; gap: 0.4rem; }
+.toggle-btn { padding: 0.3rem 0.75rem; border-radius: 6px; border: 1px solid var(--border); background: white; font-size: 0.78rem; font-weight: 600; color: var(--slate); cursor: pointer; transition: all 0.15s; font-family: var(--font-sans); }
+.toggle-btn:hover { border-color: var(--slate); }
+.toggle-btn.active-si { background: var(--navy); color: white; border-color: var(--navy); }
+.toggle-btn.active-no { background: #FFE4E4; color: var(--red); border-color: rgba(255,82,82,0.4); }
+.turno-item-obs { flex-grow: 1; min-width: 180px; }
+.turno-item-obs input { width: 100%; padding: 0.35rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); font-family: var(--font-sans); font-size: 0.78rem; color: var(--navy); background: white; }
+.turno-item-obs input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal-glow); }
+
+/* ── Botón Google Calendar ── */
+.btn-gcal { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.1rem; border-radius: 9px; border: 1px solid #4285F4; background: white; color: #4285F4; font-family: var(--font-sans); font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.btn-gcal:hover { background: #4285F4; color: white; box-shadow: 0 3px 10px rgba(66,133,244,0.3); }
+.btn-gcal i { font-size: 1rem; }
+.gcal-section { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; background: #F0F4FF; border: 1px solid #C7D7FB; border-radius: 12px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.gcal-section p { font-size: 0.82rem; color: var(--slate); flex-grow: 1; font-weight: 500; }
+.gcal-date-input { padding: 0.4rem 0.75rem; border-radius: 7px; border: 1px solid #C7D7FB; font-family: var(--font-sans); font-size: 0.82rem; color: var(--navy); background: white; }
+.gcal-date-input:focus { outline: none; border-color: #4285F4; }
+
+/* ── Botón PDF ── */
+.btn-action-pdf { background-color: #FEE2E2; border: 1px solid #FCA5A5; color: #B91C1C; }
+.btn-action-pdf:hover { background-color: #B91C1C; border-color: #B91C1C; color: white; }
+.btn-save-turno-pdf { background: #FEE2E2; color: #B91C1C; border: 1px solid #FCA5A5; }
+.btn-save-turno-pdf:hover { background: #B91C1C; color: white; border-color: #B91C1C; }
+
+/* ── Gestión de Personal ── */
+.personal-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; min-height: 40px; }
+.personal-item { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; font-weight: 500; color: var(--navy); }
+.personal-item .btn-del-personal { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; display: flex; align-items: center; padding: 0.2rem; border-radius: 4px; transition: all 0.2s; }
+.personal-item .btn-del-personal:hover { color: var(--red); background: #FFE4E4; }
+.add-personal-row { display: flex; gap: 0.5rem; }
+.add-personal-row input { flex: 1; padding: 0.65rem 1rem; border-radius: 8px; border: 1px solid var(--border); font-family: var(--font-sans); font-size: 0.9rem; }
+.add-personal-row input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); }
+.btn-add-personal { background: var(--teal); color: var(--navy); border: none; padding: 0.65rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: var(--font-sans); display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; transition: all 0.2s; }
+.btn-add-personal:hover { background: var(--teal-dark); color: white; }
+.personal-empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 0.75rem; }
+
+/* ── Per-item Google Calendar row ── */
+.item-gcal-row { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px dashed var(--border); flex-wrap: wrap; }
+.gcal-date-input-sm { padding: 0.3rem 0.55rem; border-radius: 6px; border: 1px solid #C7D7FB; font-family: var(--font-sans); font-size: 0.76rem; color: var(--navy); background: white; }
+.gcal-date-input-sm:focus { outline: none; border-color: #4285F4; }
+.btn-gcal-sm { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 7px; border: 1px solid #4285F4; background: white; color: #4285F4; font-family: var(--font-sans); font-size: 0.76rem; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.btn-gcal-sm:hover { background: #4285F4; color: white; box-shadow: 0 2px 8px rgba(66,133,244,0.25); }
+.btn-gcal-sm i { font-size: 0.85rem; }
+
+/* ── Destino Card ── */
+.destino-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.25rem; box-shadow: var(--shadow-sm); transition: box-shadow 0.2s; }
+.destino-card:hover { box-shadow: var(--shadow-md); }
+.destino-card-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; background: var(--navy); color: white; cursor: pointer; user-select: none; }
+.destino-card-header-left { display: flex; align-items: center; gap: 0.75rem; }
+.destino-card-header-left h4 { font-family: var(--font-display); font-size: 1rem; font-weight: 700; }
+.destino-badge-count { background: var(--teal); color: var(--navy); font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 20px; }
+.destino-card-header-actions { display: flex; align-items: center; gap: 0.5rem; }
+.destino-card-header-actions .btn-icon { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); color: rgba(255,255,255,0.8); }
+.destino-card-header-actions .btn-icon:hover { background: white; color: var(--navy); border-color: white; }
+.destino-card-header-actions .btn-icon.btn-delete:hover { background: var(--red); border-color: var(--red); color: white; }
+.destino-chevron { font-size: 1.1rem; color: rgba(255,255,255,0.6); transition: transform 0.25s; }
+.destino-card.open .destino-chevron { transform: rotate(180deg); }
+.destino-acts-body { display: none; padding: 1.25rem 1.5rem; }
+.destino-card.open .destino-acts-body { display: block; }
+.acts-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+.act-item-row { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.9rem; background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; font-weight: 500; color: var(--navy); gap: 0.5rem; }
+.act-item-row span { flex-grow: 1; }
+.act-item-row .btn-del-act { background: none; border: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; padding: 0.2rem; border-radius: 4px; font-size: 0.9rem; transition: all 0.15s; flex-shrink: 0; }
+.act-item-row .btn-del-act:hover { color: var(--red); background: #FFE4E4; }
+.btn-add-act { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1rem; background: var(--teal-light); border: 1px dashed var(--teal); color: var(--teal-dark); border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: var(--font-sans); }
+.btn-add-act:hover { background: var(--teal); color: var(--navy); border-style: solid; }
+.acts-empty-msg { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.75rem; }
+
+/* ── Zona de importación por pegado ── */
+.acts-import-zone { margin-top: 1.25rem; border-top: 1px dashed var(--border); padding-top: 1.1rem; }
+.acts-import-zone-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem; }
+.acts-import-textarea { width: 100%; min-height: 90px; padding: 0.7rem 0.9rem; border-radius: 10px; border: 1px solid var(--border); font-family: var(--font-sans); font-size: 0.85rem; color: var(--navy); background: #FAFAFA; resize: vertical; transition: all 0.2s; line-height: 1.6; }
+.acts-import-textarea:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); background: white; }
+.acts-import-textarea::placeholder { color: var(--muted); font-style: italic; }
+.acts-import-actions { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; flex-wrap: wrap; }
+.btn-import-acts { background: var(--navy); color: white; border: none; padding: 0.55rem 1.1rem; border-radius: 8px; font-family: var(--font-sans); font-weight: 700; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: all 0.2s; }
+.btn-import-acts:hover { background: var(--teal); color: var(--navy); transform: translateY(-1px); }
+.acts-import-hint { font-size: 0.75rem; color: var(--muted); }
+
+/* ── Activities dropdown en modal de contrato ── */
+.acts-dropdown-panel { border: 1px solid var(--teal); border-radius: 12px; overflow: hidden; }
+.acts-dp-header { display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1.1rem; background: var(--teal-light); cursor: pointer; user-select: none; transition: background 0.2s; }
+.acts-dp-header:hover { background: rgba(0,196,180,0.2); }
+.acts-dp-header span { font-size: 0.87rem; font-weight: 700; color: var(--teal-dark); display: flex; align-items: center; gap: 0.4rem; }
+.acts-dp-count { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.acts-chevron { font-size: 1rem; color: var(--teal-dark); transition: transform 0.25s; }
+.acts-chevron.open { transform: rotate(180deg); }
+.acts-dp-body { display: none; padding: 1rem 1.1rem 1.1rem; border-top: 1px solid rgba(0,196,180,0.3); background: white; }
+.acts-dp-body.open { display: block; }
+.acts-cb-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.45rem; margin-bottom: 0.85rem; }
+.acts-cb-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 7px; cursor: pointer; font-size: 0.81rem; font-weight: 500; color: var(--navy); transition: all 0.15s; background: #FAFAFA; }
+.acts-cb-item:hover { border-color: var(--teal); background: var(--teal-light); }
+.acts-cb-item.checked { background: var(--teal-light); border-color: var(--teal); color: var(--teal-dark); font-weight: 600; }
+.acts-cb-item input[type="checkbox"] { accent-color: var(--teal); width: 14px; height: 14px; flex-shrink: 0; cursor: pointer; }
+.btn-acts-apply { background: var(--teal); color: var(--navy); border: none; padding: 0.55rem 1.1rem; border-radius: 8px; font-family: var(--font-sans); font-weight: 700; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: all 0.2s; }
+.btn-acts-apply:hover { background: var(--teal-dark); color: white; }
+.btn-acts-clear { background: white; color: var(--muted); border: 1px solid var(--border); padding: 0.55rem 0.9rem; border-radius: 8px; font-family: var(--font-sans); font-weight: 600; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; }
+.btn-acts-clear:hover { border-color: var(--slate); color: var(--slate); }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-top">
+    <div class="brand">
+      <div class="brand-logo">T</div>
+      <div class="brand-text">
+        <h1>Turijet</h1>
+        <p>Gestión Operativa</p>
+      </div>
+    </div>
+    
+    <nav class="nav-menu">
+      <div class="nav-item active" onclick="switchView('dashboard', this)">
+        <i class="ti ti-layout-dashboard"></i>
+        <span>Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="switchView('contratos', this)">
+        <i class="ti ti-file-text"></i>
+        <span>Contratos</span>
+        <span class="nav-counter" id="count-contratos">0</span>
+      </div>
+      <div class="nav-item" onclick="switchView('turnos', this)">
+        <i class="ti ti-calendar-event"></i>
+        <span>Turnos por Fecha</span>
+        <span class="nav-counter" id="count-turnos">0</span>
+      </div>
+      <div class="nav-item" onclick="switchView('destinos', this)">
+        <i class="ti ti-map-pins"></i>
+        <span>Destinos & Actividades</span>
+        <span class="nav-counter" id="count-destinos">0</span>
+      </div>
+    </nav>
+  </div>
+  
+  <div class="sidebar-footer">
+    <div class="btn-backup-container">
+      <button class="btn-sidebar" onclick="descargarBackup()">
+        <i class="ti ti-download"></i> Backup
+      </button>
+      <button class="btn-sidebar" onclick="document.getElementById('file-backup').click()">
+        <i class="ti ti-upload"></i> Subir
+      </button>
+    </div>
+    <input type="file" id="file-backup" style="display:none" accept=".json" onchange="cargarBackup(this)">
+  </div>
+</div>
+
+<div class="main-content">
+  <div class="header">
+    <div class="header-title">
+      <h2 id="view-title">Dashboard</h2>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" onclick="abrirModalContrato()">
+        <i class="ti ti-plus"></i> Nuevo Contrato
+      </button>
+    </div>
+  </div>
+
+  <div id="view-dashboard" class="view-container active">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="ti ti-file-certificate"></i></div>
+        <div class="stat-info">
+          <p>Total Contratos</p>
+          <h3 id="stat-total-contratos">0</h3>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="ti ti-users"></i></div>
+        <div class="stat-info">
+          <p>Total Alumnos</p>
+          <h3 id="stat-total-pax">0</h3>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="ti ti-calendar"></i></div>
+        <div class="stat-info">
+          <p>Turnos Asignados</p>
+          <h3 id="stat-total-turnos">0</h3>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="ti ti-map-pin"></i></div>
+        <div class="stat-info">
+          <p>Destinos Únicos</p>
+          <h3 id="stat-total-destinos">0</h3>
+        </div>
+      </div>
+    </div>
+
+    <div class="cal-wrapper">
+      <div class="cal-nav">
+        <h3 class="cal-month-title" id="cal-title">Junio 2026</h3>
+        <div class="cal-nav-buttons">
+          <button class="btn-icon" onclick="cambiarMes(-1)"><i class="ti ti-chevron-left"></i></button>
+          <button class="btn-icon" onclick="cambiarMes(1)"><i class="ti ti-chevron-right"></i></button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calendar-grid"></div>
+    </div>
+  </div>
+
+  <div id="view-contratos" class="view-container">
+    <div class="section-card">
+      <div class="card-header">
+        <h3>Lista General de Contratos Operativos</h3>
+        <div class="search-wrapper">
+          <i class="ti ti-search"></i>
+          <input type="text" class="search-input" id="search-contratos" placeholder="Buscar escuela, nro interno o destino..." oninput="filtrarContratos()">
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Nro Interno</th>
+              <th>Escuela / Institución</th>
+              <th>Destino</th>
+              <th>Fecha Viaje</th>
+              <th>Alumnos</th>
+              <th>Precio</th>
+              <th style="text-align:right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-contratos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-turnos" class="view-container">
+    <div class="turnos-split" id="turnos-split-container">
+      <button class="btn-restaurar-lista" onclick="toggleListaTurnos(true)">
+        <i class="ti ti-arrow-bar-right"></i> Mostrar Turnos
+      </button>
+
+      <div class="turnos-sidebar">
+        <div class="list-group-title">Turnos programados</div>
+        <div id="turnos-sidebar-list" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
+      </div>
+      <div class="turnos-main" id="turnos-main-pane">
+        <div class="empty-state-pane">
+          <i class="ti ti-calendar-event"></i>
+          <p>Selecciona un turno del panel izquierdo para gestionar coordinadores e itinerario.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-destinos" class="view-container">
+    <div class="section-card">
+      <div class="card-header">
+        <h3><i class="ti ti-map-pins" style="color:var(--teal); margin-right:0.5rem;"></i>Gestión de Destinos y Actividades</h3>
+        <button class="btn-primary" onclick="abrirModalNuevoDestino()">
+          <i class="ti ti-plus"></i> Nuevo Destino
+        </button>
+      </div>
+      <div style="padding:1.5rem 2rem 2rem;" id="destinos-list-container">
+        <p style="color:var(--muted); font-size:0.9rem; text-align:center; padding:2rem 0;" id="destinos-empty-msg">
+          No hay destinos cargados. Hacé clic en <strong>Nuevo Destino</strong> para empezar.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-contrrato">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 id="modal-title">Registrar Nuevo Contrato</h3>
+      <button class="btn-close-modal" onclick="cerrarModalContrato()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="ocr-zone">
+        <div class="ocr-loading-overlay" id="ocr-loader">
+          <div class="spinner"></div>
+          <p style="font-size:0.8rem; font-weight:700; color:var(--teal-dark);">Escaneando documento inteligente...</p>
+        </div>
+        <input type="file" accept="image/*" onchange="procesarOCR(this)">
+        <div class="ocr-content">
+          <i class="ti ti-scan"></i>
+          <p>Cargar captura de pantalla del contrato</p>
+          <span>El sistema mapeará automáticamente los campos del formulario</span>
+        </div>
+      </div>
+
+      <form id="form-contrato" onsubmit="guardarContrato(event)">
+        <input type="hidden" id="field-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label><i class="ti ti-hash"></i> Nro Interno</label>
+            <input type="text" class="form-control" id="field-nro-interno" required placeholder="Ej: Turijet260015">
+          </div>
+          <div class="form-group">
+            <label><i class="ti ti-school"></i> Escuela / Institución</label>
+            <input type="text" class="form-control" id="field-escuela" required placeholder="Nombre del establecimiento">
+          </div>
+          <div class="form-group">
+            <label><i class="ti ti-hierarchy"></i> Grado / División</label>
+            <input type="text" class="form-control" id="field-grado" placeholder="Ej: 4to Grado 'A'">
+          </div>
+          <div class="form-group">
+            <label><i class="ti ti-map-pins"></i> Destino</label>
+            <select class="form-control" id="field-destino" required onchange="onDestinoChange(this.value)">
+              <option value="">— Seleccioná un destino —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label><i class="ti ti-calendar-forward"></i> Fecha Inicio</label>
+            <input type="text" class="form-control" id="field-f-inicio" required placeholder="dd/mm/aaaa">
+          </div>
+          <div class="form-group">
+            <label><i class="ti ti-calendar-check"></i> Fecha Fin</label>
+            <input type="text" class="form-control" id="field-f-fin" required placeholder="dd/mm/aaaa">
+          </div>
+          <div class="form-group">
+            <label><i class="ti ti-users"></i> Cantidad de Alumnos</label>
+            <input type="number" class="form-control" id="field-alumnos" required placeholder="0">
+          </div>
+          <div class="form-group">
+            <label><i class="ti ti-coin"></i> Precio por Pasajero ($)</label>
+            <input type="number" class="form-control" id="field-precio" required placeholder="0">
+          </div>
+          <div class="form-group">
+            <label><i class="ti ti-layers-difference"></i> Cantidad de Turnos Simultáneos</label>
+            <input type="number" class="form-control" id="field-cantidad-turnos" value="1" min="1" required>
+          </div>
+          <!-- Panel actividades del destino seleccionado -->
+          <div class="form-group full-width" id="acts-panel-wrapper" style="display:none;">
+            <div class="acts-dropdown-panel" id="acts-dropdown-panel">
+              <div class="acts-dp-header" onclick="toggleActsPanel()">
+                <span><i class="ti ti-checklist"></i> <span id="acts-dp-title">Actividades del destino</span></span>
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                  <span class="acts-dp-count" id="acts-dp-count">0 actividades</span>
+                  <i class="ti ti-chevron-down acts-chevron" id="acts-chevron"></i>
+                </div>
+              </div>
+              <div class="acts-dp-body" id="acts-dp-body"></div>
+            </div>
+          </div>
+          <div class="form-group full-width">
+            <label><i class="ti ti-list-check"></i> Servicios e Itinerario Incluido</label>
+            <textarea class="form-control" id="field-servicios" placeholder="Las actividades seleccionadas arriba se cargan acá automáticamente. También podés escribir manualmente..." style="min-height:80px;"></textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="cerrarModalContrato()">Cancelar</button>
+      <button class="btn-primary" type="submit" form="form-contrato">Guardar Contrato</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Nuevo / Editar Destino -->
+<div class="modal-overlay" id="modal-destino">
+  <div class="modal-container" style="max-width:520px;">
+    <div class="modal-header">
+      <h3 id="modal-destino-title"><i class="ti ti-map-pin" style="color:var(--teal);"></i> &nbsp;Nuevo Destino</h3>
+      <button class="btn-close-modal" onclick="cerrarModalDestino()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="field-destino-id">
+      <div class="form-group" style="margin-bottom:1.25rem;">
+        <label><i class="ti ti-map-pin"></i> Nombre del Destino</label>
+        <input type="text" class="form-control" id="field-destino-nombre" placeholder="Ej: Bariloche, Carlos Paz, Cataratas..." onkeydown="if(event.key==='Enter'){guardarDestino();}">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="cerrarModalDestino()">Cancelar</button>
+      <button class="btn-primary" onclick="guardarDestino()"><i class="ti ti-device-floppy"></i> Guardar Destino</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Agregar Actividad a Destino -->
+<div class="modal-overlay" id="modal-actividad">
+  <div class="modal-container" style="max-width:480px;">
+    <div class="modal-header">
+      <h3 id="modal-act-title"><i class="ti ti-plus" style="color:var(--teal);"></i> &nbsp;Nueva Actividad</h3>
+      <button class="btn-close-modal" onclick="cerrarModalActividad()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="field-act-destino-id">
+      <input type="hidden" id="field-act-index">
+      <div class="form-group">
+        <label><i class="ti ti-route"></i> Nombre de la Actividad</label>
+        <input type="text" class="form-control" id="field-act-nombre" placeholder="Ej: Visita al lago, Trekking, Museo..." onkeydown="if(event.key==='Enter'){guardarActividad();}">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="cerrarModalActividad()">Cancelar</button>
+      <button class="btn-primary" onclick="guardarActividad()"><i class="ti ti-device-floppy"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-personal">
+  <div class="modal-container" style="max-width:480px;">
+    <div class="modal-header">
+      <h3><i class="ti ti-users" style="color:var(--teal);"></i> &nbsp;Gestión de Personal</h3>
+      <button class="btn-close-modal" onclick="cerrarModalPersonal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:1.25rem;">Administrá el listado de coordinadores y guías disponibles para asignar a los turnos.</p>
+      <div class="personal-list" id="personal-list-items"></div>
+      <div class="add-personal-row">
+        <input type="text" id="input-nuevo-personal" placeholder="Nombre completo del coordinador..." onkeydown="if(event.key==='Enter'){agregarPersonal();}">
+        <button class="btn-add-personal" onclick="agregarPersonal()"><i class="ti ti-plus"></i> Agregar</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="cerrarModalPersonal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <i class="ti ti-circle-check"></i>
+  <span id="toast-msg">Operación completada con éxito</span>
+</div>
+
+<script>
+let db = [];
+let turnosState = {};
+let personalList = [];
+let destinosCatalog = []; // [{id, nombre, actividades:[]}]
+let currentYear = 2026;
+let currentMonth = 5; 
+let activeTurnoKey = null;
+
+const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const coloresDestinos = ["#FF6B6B","#4D96FF","#6BCB77","#9333EA","#F59E0B","#00C4B4","#FF8AAE","#10B981","#3B82F6"];
+
+window.addEventListener('DOMContentLoaded', () => {
+  const localDb = localStorage.getItem('tj_v9');
+  const localTurnos = localStorage.getItem('tj_turnos_v9');
+  const localPersonal = localStorage.getItem('tj_personal_v9');
+  const localDestinos = localStorage.getItem('tj_destinos_v1');
+  if(localDb) db = JSON.parse(localDb);
+  if(localTurnos) turnosState = JSON.parse(localTurnos);
+  if(localPersonal) personalList = JSON.parse(localPersonal);
+  else personalList = ['Juan Gómez', 'María S.', 'Lucas Pérez', 'Carla M.'];
+  if(localDestinos) destinosCatalog = JSON.parse(localDestinos);
+  
+  renderDashboard();
+  updateSidebarCount();
+  poblarSelectDestino();
+});
+
+function switchView(viewName, el) {
+  document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  
+  document.getElementById(`view-${viewName}`).classList.remove('active');
+  document.getElementById(`view-${viewName}`).classList.add('active');
+  if(el) el.classList.add('active');
+  
+  const titles = { dashboard: 'Dashboard', contratos: 'Contratos', turnos: 'Control de Turnos Operativos', destinos: 'Destinos & Actividades' };
+  document.getElementById('view-title').innerText = titles[viewName] || viewName;
+  
+  if(viewName === 'dashboard') renderDashboard();
+  if(viewName === 'contratos') renderContratos();
+  if(viewName === 'turnos') { renderTurnos(); toggleListaTurnos(true); }
+  if(viewName === 'destinos') renderDestinosCatalog();
+}
+
+function updateSidebarCount() {
+  document.getElementById('count-contratos').innerText = db.length;
+  let tCount = 0;
+  db.forEach(c => { tCount += parseInt(c.cantidad_turnos || 1); });
+  document.getElementById('count-turnos').innerText = tCount;
+  document.getElementById('count-destinos').innerText = destinosCatalog.length;
+}
+
+function renderDashboard() {
+  document.getElementById('stat-total-contratos').innerText = db.length;
+  let pax = 0;
+  let dests = new Set();
+  let tCount = 0;
+  db.forEach(c => {
+    pax += parseInt(c.alumnos || 0);
+    if(c.destino) dests.add(c.destino.toUpperCase().trim());
+    tCount += parseInt(c.cantidad_turnos || 1);
+  });
+  document.getElementById('stat-total-pax').innerText = pax;
+  document.getElementById('stat-total-turnos').innerText = tCount;
+  document.getElementById('stat-total-destinos').innerText = dests.size;
+  
+  renderCalendar();
+}
+
+function renderCalendar() {
+  document.getElementById('cal-title').innerText = `${meses[currentMonth]} ${currentYear}`;
+  const grid = document.getElementById('calendar-grid');
+  grid.innerHTML = '';
+  
+  const diasSemana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  diasSemana.forEach(d => {
+    const l = document.createElement('div');
+    l.className = 'cal-day-label';
+    l.innerText = d;
+    grid.appendChild(l);
+  });
+  
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  
+  for(let i=0; i<firstDay; i++) {
+    const e = document.createElement('div');
+    e.className = 'cal-cell empty';
+    grid.appendChild(e);
+  }
+  
+  const dUnique = Array.from(new Set(db.map(c => (c.destino||'').toUpperCase().trim())));
+  
+  for(let day=1; day<=daysInMonth; day++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    
+    const isoStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dObj = new Date();
+    if(dObj.getDate() === day && dObj.getMonth() === currentMonth && dObj.getFullYear() === currentYear) {
+      cell.classList.add('today');
+    }
+    
+    const num = document.createElement('div');
+    num.className = 'cal-day-num';
+    num.innerText = day;
+    cell.appendChild(num);
+    
+    db.forEach(c => {
+      if(fechaEnRango(isoStr, c.f_inicio, c.f_fin)) {
+        const ev = document.createElement('div');
+        ev.className = 'cal-event';
+        const dIndex = dUnique.indexOf((c.destino||'').toUpperCase().trim());
+        const color = coloresDestinos[dIndex % coloresDestinos.length];
+        ev.style.background = color + '20';
+        ev.style.color = color;
+        ev.style.borderLeftColor = color;
+        ev.innerText = `${c.nro_interno} - ${c.escuela}`;
+        ev.onclick = (e) => {
+          e.stopPropagation();
+          switchView('turnos');
+          renderTurnos(`${c.id}_0`);
+        };
+        cell.appendChild(ev);
+      }
+    });
+    
+    grid.appendChild(cell);
+  }
+}
+
+function cambiarMes(dir) {
+  currentMonth += dir;
+  if(currentMonth < 0) { currentMonth = 11; currentYear--; }
+  if(currentMonth > 11) { currentMonth = 0; currentYear++; }
+  renderCalendar();
+}
+
+function renderContratos(data = db) {
+  const tbody = document.getElementById('tbody-contratos');
+  tbody.innerHTML = '';
+  
+  data.forEach(c => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="nro-interno-badge">${esc(c.nro_interno)}</span></td>
+      <td>
+        <strong style="font-weight:600; color:var(--navy);">${esc(c.escuela)}</strong>
+        <div class="pill-group">
+          ${c.grado ? `<span class="pill-sub">${esc(c.grado)}</span>` : ''}
+          <span class="pill-sub" style="background:var(--teal-light); color:var(--teal-dark);">${c.cantidad_turnos || 1} Turnos</span>
+        </div>
+      </td>
+      <td><strong style="color:var(--slate); font-weight:600;">${esc(c.destino)}</strong></td>
+      <td><span style="font-size:0.85rem; font-weight:500;">${esc(c.f_inicio)}</span></td>
+      <td><span class="pax-badge">${esc(c.alumnos)}</span></td>
+      <td><strong style="font-weight:600;">$${parseFloat(c.precio||0).toLocaleString('es-AR')}</strong></td>
+      <td>
+        <div class="actions-cell">
+          <button class="btn-icon btn-action-excel" title="Exportar contrato a Excel" onclick="exportarContratoAExcel('${c.id}')">
+            <i class="ti ti-file-spreadsheet"></i>
+          </button>
+          <button class="btn-icon btn-action-pdf" title="Exportar contrato a PDF" onclick="exportarContratoAPDF('${c.id}')">
+            <i class="ti ti-file-type-pdf"></i>
+          </button>
+          <button class="btn-icon" onclick="editarContrato('${c.id}')"><i class="ti ti-edit"></i></button>
+          <button class="btn-icon btn-delete" onclick="eliminarContrato('${c.id}')"><i class="ti ti-trash"></i></button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function filtrarContratos() {
+  const q = document.getElementById('search-contratos').value.toLowerCase().trim();
+  const res = db.filter(c => 
+    (c.escuela||'').toLowerCase().includes(q) ||
+    (c.nro_interno||'').toLowerCase().includes(q) ||
+    (c.destino||'').toLowerCase().includes(q)
+  );
+  renderContratos(res);
+}
+
+function abrirModalContrato() {
+  document.getElementById('form-contrato').reset();
+  document.getElementById('field-id').value = '';
+  document.getElementById('field-cantidad-turnos').value = '1';
+  document.getElementById('modal-title').innerText = 'Registrar Nuevo Contrato';
+  poblarSelectDestino();
+  document.getElementById('acts-panel-wrapper').style.display = 'none';
+  document.getElementById('modal-contrrato').classList.add('active');
+}
+
+function cerrarModalContrato() {
+  document.getElementById('modal-contrrato').classList.remove('active');
+}
+
+function guardarContrato(e) {
+  e.preventDefault();
+  const id = document.getElementById('field-id').value || 'TJ-' + Date.now();
+  const nro_interno = document.getElementById('field-nro-interno').value.trim();
+  const escuela = document.getElementById('field-escuela').value.trim();
+  const grado = document.getElementById('field-grado').value.trim();
+  const destino_id = document.getElementById('field-destino').value;
+  const destObj = destinosCatalog.find(x => x.id === destino_id);
+  const destino = destObj ? destObj.nombre : (document.getElementById('field-destino').options[document.getElementById('field-destino').selectedIndex]?.text || '');
+  const f_inicio = document.getElementById('field-f-inicio').value.trim();
+  const f_fin = document.getElementById('field-f-fin').value.trim();
+  const alumnos = document.getElementById('field-alumnos').value.trim();
+  const precio = document.getElementById('field-precio').value.trim();
+  const cantidad_turnos = document.getElementById('field-cantidad-turnos').value;
+  const servicios = document.getElementById('field-servicios').value;
+  
+  const index = db.findIndex(c => c.id === id);
+  
+  const cData = {
+    id, nro_interno, escuela, grado, destino_id, destino, f_inicio, f_fin, alumnos, precio, cantidad_turnos, servicios,
+    turnosConfig: (index >= 0 && db[index].turnosConfig && db[index].turnosConfig.length == cantidad_turnos) ? db[index].turnosConfig : []
+  };
+  
+  if(cData.turnosConfig.length === 0) {
+    for(let i=1; i<=parseInt(cantidad_turnos); i++) {
+      cData.turnosConfig.push({ nombre: `Turno ${i}`, coordinador: 'No asignado' });
+    }
+  }
+  
+  if(index >= 0) db[index] = cData;
+  else db.push(cData);
+  
+  localStorage.setItem('tj_v9', JSON.stringify(db));
+  showToast('💾 Contrato operativo guardado de forma nativa.');
+  cerrarModalContrato();
+  updateSidebarCount();
+  renderDashboard();
+  renderContratos();
+}
+
+function editarContrato(id) {
+  const c = db.find(x => x.id === id);
+  if(!c) return;
+  poblarSelectDestino();
+  document.getElementById('field-id').value = c.id;
+  document.getElementById('field-nro-interno').value = c.nro_interno || '';
+  document.getElementById('field-escuela').value = c.escuela || '';
+  document.getElementById('field-grado').value = c.grado || '';
+  // Setear destino: puede venir de destino_id (nuevo) o solo destino (viejo texto)
+  const sel = document.getElementById('field-destino');
+  if(c.destino_id && destinosCatalog.find(x => x.id === c.destino_id)) {
+    sel.value = c.destino_id;
+    onDestinoChange(c.destino_id);
+  } else {
+    // compatibilidad con contratos cargados antes (texto libre)
+    sel.value = '';
+    document.getElementById('acts-panel-wrapper').style.display = 'none';
+  }
+  document.getElementById('field-f-inicio').value = c.f_inicio || '';
+  document.getElementById('field-f-fin').value = c.f_fin || '';
+  document.getElementById('field-alumnos').value = c.alumnos || '';
+  document.getElementById('field-precio').value = c.precio || '';
+  document.getElementById('field-cantidad-turnos').value = c.cantidad_turnos || '1';
+  document.getElementById('field-servicios').value = c.servicios || '';
+  
+  document.getElementById('modal-title').innerText = 'Modificar Contrato Operativo';
+  document.getElementById('modal-contrrato').classList.add('active');
+}
+
+function eliminarContrato(id) {
+  if(!confirm('¿Estás seguro de eliminar este contrato? Esta acción no se puede deshacer.')) return;
+  db = db.filter(x => x.id !== id);
+  localStorage.setItem('tj_v9', JSON.stringify(db));
+  updateSidebarCount();
+  renderDashboard();
+  renderContratos();
+  showToast('🗑️ Contrato eliminado.');
+}
+
+function toggleListaTurnos(visible) {
+  const container = document.getElementById('turnos-split-container');
+  if (visible) {
+    container.classList.remove('panel-oculto');
+  } else {
+    container.classList.add('panel-oculto');
+  }
+}
+
+function renderTurnos(preSelectKey = null) {
+  const list = document.getElementById('turnos-sidebar-list');
+  list.innerHTML = '';
+  
+  if(db.length === 0) {
+    list.innerHTML = '<p style="font-size:0.8rem; color:var(--muted); text-align:center; padding:1rem;">No hay contratos registrados</p>';
+    return;
+  }
+  
+  db.forEach(c => {
+    const tCount = parseInt(c.cantidad_turnos || 1);
+    for(let i=0; i<tCount; i++) {
+      const tKey = `${c.id}_${i}`;
+      const conf = c.turnosConfig && c.turnosConfig[i] ? c.turnosConfig[i] : { nombre: `Turno ${i+1}`, coordinador: 'No asignado' };
+      
+      const item = document.createElement('div');
+      item.className = 'turno-sidebar-item';
+      if(preSelectKey === tKey || activeTurnoKey === tKey) {
+        item.classList.add('active');
+        if(preSelectKey === tKey) activeTurnoKey = tKey;
+      }
+      
+      item.innerHTML = `
+        <h4>${esc(c.escuela)}</h4>
+        <p>${esc(c.destino)} · <strong>${conf.nombre}</strong></p>
+        <div class="meta-row">
+          <span><i class="ti ti-calendar"></i> ${esc(c.f_inicio)}</span>
+          <span style="color:var(--teal); font-weight:700;"><i class="ti ti-user-star"></i> ${esc(conf.coordinador)}</span>
+        </div>
+      `;
+      item.onclick = () => {
+        document.querySelectorAll('.turno-sidebar-item').forEach(x => x.classList.remove('active'));
+        item.classList.add('active');
+        loadTurnoDetail(tKey);
+        toggleListaTurnos(false); 
+      };
+      list.appendChild(item);
+    }
+  });
+  
+  if(activeTurnoKey) loadTurnoDetail(activeTurnoKey);
+}
+
+function getBadgeForState(st) {
+  if (st.requiere !== 'si') return '<span class="turno-item-status-badge badge-no-requiere">Sin turno</span>';
+  if (st.confirmado === 'si') return '<span class="turno-item-status-badge badge-confirmado">✓ Confirmado</span>';
+  if (st.solicitado === 'si') return '<span class="turno-item-status-badge badge-solicitado">⏳ Solicitado</span>';
+  return '<span class="turno-item-status-badge badge-pendiente">⚠ Pendiente</span>';
+}
+
+function getCardClass(st) {
+  if (st.requiere !== 'si') return 'state-no-requiere';
+  if (st.confirmado === 'si') return 'state-confirmado';
+  if (st.solicitado === 'si') return 'state-solicitado';
+  return '';
+}
+
+function loadTurnoDetail(key) {
+  activeTurnoKey = key;
+  const [cId, tIndexStr] = key.split('_');
+  const tIndex = parseInt(tIndexStr);
+  const c = db.find(x => x.id == cId);
+  if(!c) return;
+  
+  const conf = c.turnosConfig && c.turnosConfig[tIndex] ? c.turnosConfig[tIndex] : { nombre: `Turno ${tIndex+1}`, coordinador: 'No asignado' };
+  const pane = document.getElementById('turnos-main-pane');
+  
+  const lines = c.servicios ? c.servicios.split('\n').map(l => l.trim()).filter(l => l.length > 0) : [];
+  
+  // CORRECCIÓN AQUÍ: Definir la variable isoFechaDefault ARRIBA de su uso en el bucle
+  const fechaInicio = c.f_inicio || '';
+  let isoFechaDefault = '';
+  try {
+    if(fechaInicio.includes('/')) {
+      const [d,m,y] = fechaInicio.split('/');
+      isoFechaDefault = `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+    } else {
+      isoFechaDefault = fechaInicio;
+    }
+  } catch(e) { isoFechaDefault = ''; }
+
+  let itemsHtml = '';
+  if(lines.length === 0) {
+    itemsHtml = '<p style="color:var(--muted); font-size:0.85rem;">No se definieron ítems de itinerario en el contrato.</p>';
+  } else {
+    lines.forEach((line, lIdx) => {
+      const stateKey = `${key}_${lIdx}`;
+      const st = turnosState[stateKey] || { requiere:'si', solicitado:'', confirmado:'', obs:'' };
+      
+      const reqSi  = st.requiere === 'si'  ? 'active-si'  : '';
+      const reqNo  = st.requiere === 'no'  ? 'active-no'  : '';
+      const solSi  = st.solicitado === 'si' ? 'active-si' : '';
+      const solNo  = st.solicitado === 'no' ? 'active-no' : '';
+      const conSi  = st.confirmado === 'si' ? 'active-si' : '';
+      const conNo  = st.confirmado === 'no' ? 'active-no' : '';
+
+      const hideSolicita  = st.requiere !== 'si' ? 'style="display:none"' : '';
+      const hideConfirma  = (st.requiere !== 'si' || st.solicitado !== 'si') ? 'style="display:none"' : '';
+
+      itemsHtml += `
+        <div class="turno-item-card ${getCardClass(st)}" id="card-${stateKey}">
+          <div class="turno-item-header">
+            <span class="turno-item-name">${esc(line)}</span>
+            ${getBadgeForState(st)}
+          </div>
+          <div class="turno-item-controls">
+            <div class="control-group">
+              <label>¿Requiere turno?</label>
+              <div class="toggle-row">
+                <button class="toggle-btn ${reqSi}" 
+                        onclick="setTurnoField('${stateKey}','requiere','si')"
+                        id="btn-req-si-${stateKey}">Sí</button>
+                <button class="toggle-btn ${reqNo}"
+                        onclick="setTurnoField('${stateKey}','requiere','no')"
+                        id="btn-req-no-${stateKey}">No</button>
+              </div>
+            </div>
+            <div class="control-group" id="ctrl-sol-${stateKey}" ${hideSolicita}>
+              <label>¿Solicitado?</label>
+              <div class="toggle-row">
+                <button class="toggle-btn ${solSi}" onclick="setTurnoField('${stateKey}','solicitado','si')"
+                        id="btn-sol-si-${stateKey}">Sí</button>
+                <button class="toggle-btn ${solNo}" onclick="setTurnoField('${stateKey}','solicitado','no')"
+                        id="btn-sol-no-${stateKey}">No</button>
+              </div>
+            </div>
+            <div class="control-group" id="ctrl-con-${stateKey}" ${hideConfirma}>
+              <label>¿Confirmado por proveedor?</label>
+              <div class="toggle-row">
+                <button class="toggle-btn ${conSi}" onclick="setTurnoField('${stateKey}','confirmado','si')"
+                        id="btn-con-si-${stateKey}">Sí</button>
+                <button class="toggle-btn ${conNo}" onclick="setTurnoField('${stateKey}','confirmado','no')"
+                        id="btn-con-no-${stateKey}">No</button>
+              </div>
+            </div>
+            <div class="control-group turno-item-obs">
+              <label>Observaciones</label>
+              <input type="text" placeholder="Nro de reserva, proveedor, notas..." value="${esc(st.obs)}"
+                     oninput="updateCheckObs('${stateKey}', this.value)">
+            </div>
+          </div>
+          <div class="item-gcal-row">
+            <i class="ti ti-brand-google" style="font-size:1rem; color:#4285F4; flex-shrink:0;"></i>
+            <span style="font-size:0.75rem; color:var(--muted); font-weight:500;">Recordatorio:</span>
+            <input type="date" class="gcal-date-input-sm" id="gcal-fecha-${stateKey}" value="${isoFechaDefault}" title="Fecha del recordatorio">
+            <input type="time" class="gcal-date-input-sm" id="gcal-hora-${stateKey}" value="08:00" title="Hora">
+            <button class="btn-gcal-sm" data-sk="${stateKey}" data-tk="${key}" data-line="${esc(line).replace(/"/g,'&quot;')}"
+                    onclick="agregarGoogleCalendarItem(this.dataset.sk, encodeURIComponent(this.dataset.line), this.dataset.tk)">
+              <i class="ti ti-calendar-plus"></i> Agendar
+            </button>
+          </div>
+        </div>
+      `;
+    });
+  }
+  
+  pane.innerHTML = `
+    <div class="turno-header-meta">
+      <div class="coord-assign">
+        <label>Coordinador del Turno:</label>
+        <select class="coord-select" id="detail-coord-select">
+          <option value="No asignado" ${conf.coordinador === 'No asignado'?'selected':''}>Asignar Personal...</option>
+          ${personalList.map(p => `<option value="${esc(p)}" ${conf.coordinador === p?'selected':''}>${esc(p)}</option>`).join('')}
+        </select>
+        <button onclick="abrirModalPersonal()" title="Gestionar personal" style="background:none;border:1px solid var(--border);color:var(--muted);cursor:pointer;border-radius:7px;padding:0.4rem 0.65rem;font-size:0.85rem;display:inline-flex;align-items:center;gap:0.3rem;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--navy)';this.style.color='var(--navy)';" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)';"><i class="ti ti-users-plus"></i></button>
+      </div>
+      <div style="display:flex; gap:0.5rem;">
+        <button class="btn-save-turno" style="background-color: var(--navy); color: white;" onclick="exportarContratoAExcel('${c.id}')">
+          <i class="ti ti-file-spreadsheet"></i> Exportar Turnos
+        </button>
+        <button class="btn-save-turno btn-save-turno-pdf" onclick="exportarContratoAPDF('${c.id}')">
+          <i class="ti ti-file-type-pdf"></i> Exportar PDF
+        </button>
+        <button class="btn-save-turno" onclick="saveTurnoMeta('${key}')">
+          <i class="ti ti-device-floppy"></i> Guardar Control
+        </button>
+      </div>
+    </div>
+
+    <h2 class="turno-detail-title">${esc(c.escuela)}</h2>
+    <div class="turno-detail-subtitle">
+      <span><i class="ti ti-map-pin"></i> <strong>${esc(c.destino)}</strong></span>
+      <span><i class="ti ti-direction"></i> ${esc(conf.nombre)}</span>
+      <span><i class="ti ti-users"></i> ${esc(c.alumnos)} Alumnos</span>
+      <span><i class="ti ti-calendar"></i> Fecha: ${esc(c.f_inicio)}</span>
+    </div>
+
+    <div class="turno-sub-section">
+      <h3><i class="ti ti-checklist"></i> Gestión de Turnos por Servicio</h3>
+      ${itemsHtml}
+    </div>
+  `;
+}
+
+function setTurnoField(stateKey, field, val) {
+  if(!turnosState[stateKey]) turnosState[stateKey] = { requiere:'si', solicitado:'', confirmado:'', obs:'' };
+  turnosState[stateKey][field] = val;
+  
+  if(field === 'requiere' && val === 'no') {
+    turnosState[stateKey].solicitado = '';
+    turnosState[stateKey].confirmado = '';
+  }
+  if(field === 'solicitado' && val === 'no') {
+    turnosState[stateKey].confirmado = '';
+  }
+  
+  localStorage.setItem('tj_turnos_v9', JSON.stringify(turnosState));
+  if(activeTurnoKey) loadTurnoDetail(activeTurnoKey);
+}
+
+function updateCheckObs(stateKey, val) {
+  if(!turnosState[stateKey]) turnosState[stateKey] = { requiere:'si', solicitado:'', confirmado:'', obs:'' };
+  turnosState[stateKey].obs = val;
+  localStorage.setItem('tj_turnos_v9', JSON.stringify(turnosState));
+}
+
+function agregarGoogleCalendarItem(stateKey, lineEncoded, turnoKey) {
+  const parts = turnoKey.split('_');
+  const cId = parts[0];
+  const tIndex = parseInt(parts[1]);
+  const c = db.find(x => x.id == cId);
+  if(!c) return;
+  const conf = (c.turnosConfig && c.turnosConfig[tIndex]) ? c.turnosConfig[tIndex] : { nombre: `Turno ${tIndex+1}` };
+
+  const fechaEl = document.getElementById(`gcal-fecha-${stateKey}`);
+  const horaEl  = document.getElementById(`gcal-hora-${stateKey}`);
+  if(!fechaEl || !fechaEl.value) {
+    showToast('⚠️ Ingresá una fecha válida para el recordatorio.', true);
+    return;
+  }
+
+  const fechaISO = fechaEl.value.replace(/-/g,'');
+  const hora = (horaEl && horaEl.value) ? horaEl.value.replace(':','') : '0800';
+  const horaFin = String(parseInt(hora.slice(0,2)) + 1).padStart(2,'0') + hora.slice(2);
+
+  const startDT = `${fechaISO}T${hora}00`;
+  const endDT   = `${fechaISO}T${horaFin}00`;
+
+  const servicioNombre = decodeURIComponent(lineEncoded);
+  const title = encodeURIComponent(`Turijet · ${servicioNombre} · ${c.escuela}`);
+  const details = encodeURIComponent(
+    `Servicio: ${servicioNombre}\nEscuela: ${c.escuela}\nDestino: ${c.destino}\nTurno: ${conf.nombre}\nNRO: ${c.nro_interno}\nCoordinador: ${conf.coordinador || 'Sin asignar'}`
+  );
+
+  const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startDT}/${endDT}&details=${details}`;
+  window.open(url, '_blank');
+  showToast('📅 Recordatorio de ' + servicioNombre + ' enviado a Google Calendar.');
+}
+
+function saveTurnoMeta(key) {
+  const [cId, tIndexStr] = key.split('_');
+  const tIndex = parseInt(tIndexStr);
+  const c = db.find(x => x.id == cId);
+  if(!c) return;
+  
+  const coord = document.getElementById('detail-coord-select').value;
+  if(!c.turnosConfig[tIndex]) c.turnosConfig[tIndex] = { nombre: `Turno ${tIndex+1}` };
+  c.turnosConfig[tIndex].coordinador = coord;
+  
+  localStorage.setItem('tj_v9', JSON.stringify(db));
+  showToast('✅ Cambios de coordinación guardados de manera local.');
+  renderTurnos();
+}
+
+async function exportarContratoAExcel(contratoId) {
+  const c = db.find(x => x.id === contratoId);
+  if (!c) {
+    showToast('⚠️ No se encontró el contrato para exportar.', true);
+    return;
+  }
+
+  showToast('📊 Generando reporte Excel corporativo...');
+
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Logística Contrato');
+
+  worksheet.columns = [
+    { key: 'colA', width: 40 }, 
+    { key: 'colB', width: 22 }, 
+    { key: 'colC', width: 18 }, 
+    { key: 'colD', width: 22 }, 
+    { key: 'colE', width: 48 }  
+  ];
+
+  const bordeGrisFino = {
+    top: { style: 'thin', color: { argb: 'D1D5DB' } },
+    left: { style: 'thin', color: { argb: 'D1D5DB' } },
+    bottom: { style: 'thin', color: { argb: 'D1D5DB' } },
+    right: { style: 'thin', color: { argb: 'D1D5DB' } }
+  };
+
+  worksheet.mergeCells('A1:E1');
+  const cabeceraContrato = worksheet.getCell('A1');
+  cabeceraContrato.value = 'DATOS PRINCIPALES DEL CONTRATO';
+  cabeceraContrato.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFF' } };
+  cabeceraContrato.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '2C3E50' } }; 
+  cabeceraContrato.alignment = { horizontal: 'center', vertical: 'middle' };
+  worksheet.getRow(1).height = 26;
+
+  const filasFijasContrato = [
+    { labelIzq: 'Establecimiento / Contrato:', valIzq: c.escuela, labelDer: 'Nº de Interno:', valDer: c.nro_interno },
+    { labelIzq: 'Destino:', valIzq: c.destino, labelDer: 'Cantidad Pasajeros:', valDer: parseInt(c.alumnos || 0) },
+    { labelIzq: 'Fecha de Salida:', valIzq: c.f_inicio, labelDer: 'Precio Pasajero:', valDer: c.precio ? `$ ${parseFloat(c.precio).toLocaleString('es-AR')}` : '-' },
+    { labelIzq: 'Fecha de Regreso:', valIzq: c.f_fin, labelDer: 'Grado / División:', valDer: c.grado || '-' }
+  ];
+
+  filasFijasContrato.forEach((fila, idx) => {
+    const numFila = idx + 2;
+    worksheet.getCell(`A${numFila}`).value = fila.labelIzq;
+    worksheet.getCell(`B${numFila}`).value = fila.valIzq;
+    worksheet.getCell(`C${numFila}`).value = fila.labelDer;
+    
+    worksheet.mergeCells(`D${numFila}:E${numFila}`);
+    worksheet.getCell(`D${numFila}`).value = fila.valDer;
+
+    ['A', 'B', 'C', 'D', 'E'].forEach(col => {
+      const celda = worksheet.getCell(`${col}${numFila}`);
+      celda.border = bordeGrisFino;
+      celda.alignment = { vertical: 'middle', horizontal: 'left' };
+      if (col === 'A' || col === 'C') {
+        celda.font = { name: 'Arial', size: 10, bold: true, color: { argb: '1E293B' } };
+        celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'F1F5F9' } };
+      } else {
+        celda.font = { name: 'Arial', size: 10, color: { argb: '0F172A' } };
+      }
+    });
+    worksheet.getRow(numFila).height = 22;
+  });
+
+  worksheet.addRow([]);
+
+  const filaInicioTabla = 8;
+  worksheet.mergeCells(`A${filaInicioTabla}:E${filaInicioTabla}`);
+  const cabeceraLogistica = worksheet.getCell(`A${filaInicioTabla}`);
+  cabeceraLogistica.value = 'DESGLOSE LOGÍSTICO DE TURNOS POR SERVICIO';
+  cabeceraLogistica.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFF' } };
+  cabeceraLogistica.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '0D1B2A' } }; 
+  cabeceraLogistica.alignment = { horizontal: 'center', vertical: 'middle' };
+  worksheet.getRow(filaInicioTabla).height = 26;
+
+  const filaColumnas = filaInicioTabla + 1;
+  const textosCabeceras = ['Servicio / Punto del Itinerario', '¿Requiere Turno?', '¿Solicitado?', '¿Confirmado?', 'Observaciones'];
+  
+  textosCabeceras.forEach((texto, idx) => {
+    const letraCol = String.fromCharCode(65 + idx);
+    const celda = worksheet.getCell(`${letraCol}${filaColumnas}`);
+    celda.value = texto;
+    celda.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFF' } };
+    celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '1E293B' } }; 
+    celda.border = bordeGrisFino;
+    celda.alignment = { vertical: 'middle', horizontal: idx === 0 || idx === 4 ? 'left' : 'center' };
+  });
+  worksheet.getRow(filaColumnas).height = 24;
+
+  const lines = c.servicios ? c.servicios.split('\n').map(l => l.trim()).filter(l => l.length > 0) : [];
+  let filaCorriente = filaColumnas + 1;
+
+  const tCount = parseInt(c.cantidad_turnos || 1);
+  
+  for(let i=0; i<tCount; i++) {
+    const tKey = `${c.id}_${i}`;
+    const conf = c.turnosConfig && c.turnosConfig[i] ? c.turnosConfig[i] : { nombre: `Turno ${i+1}` };
+
+    worksheet.mergeCells(`A${filaCorriente}:E${filaCorriente}`);
+    const celdaTurnoTitulo = worksheet.getCell(`A${filaCorriente}`);
+    celdaTurnoTitulo.value = ` CONFIGURACIÓN ASIGNADA: ${conf.nombre.toUpperCase()} - (Coordinador: ${conf.coordinador || 'No asignado'})`;
+    celdaTurnoTitulo.font = { name: 'Arial', size: 9, bold: true, color: { argb: '004D40' } };
+    celdaTurnoTitulo.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'E0F7F5' } }; 
+    celdaTurnoTitulo.border = bordeGrisFino;
+    celdaTurnoTitulo.alignment = { vertical: 'middle' };
+    worksheet.getRow(filaCorriente).height = 20;
+    filaCorriente++;
+
+    if(lines.length === 0) {
+      worksheet.getCell(`A${filaCorriente}`).value = "Sin ítems cargados en el itinerario base.";
+      worksheet.mergeCells(`A${filaCorriente}:E${filaCorriente}`);
+      worksheet.getCell(`A${filaCorriente}`).font = { name: 'Arial', size: 10, italic: true };
+      worksheet.getCell(`A${filaCorriente}`).border = bordeGrisFino;
+      filaCorriente++;
+    } else {
+      lines.forEach((lineStr, lIdx) => {
+        const stateKey = `${tKey}_${lIdx}`;
+        const st = turnosState[stateKey] || { requiere:'si', solicitado:'Pendiente', confirmado:'Sin confirmar', obs:'' };
+
+        let txtRequiere = (st.requiere === 'si' || st.requiere === 'Sí') ? 'Sí' : 'No';
+        let txtSolicitado = '-';
+        let txtConfirmado = '-';
+
+        if(txtRequiere === 'Sí') {
+          txtSolicitado = (st.solicitado === 'si' || st.solicitado === 'Sí') ? 'SÍ' : 'PENDIENTE';
+          txtConfirmado = (st.confirmado === 'si' || st.confirmado === 'Sí') ? 'CONFIRMADO' : 'SIN CONFIRMAR';
+        } else {
+          txtSolicitado = 'No requiere';
+          txtConfirmado = 'No requiere';
+        }
+
+        worksheet.getCell(`A${filaCorriente}`).value = `• ${lineStr}`;
+        worksheet.getCell(`B${filaCorriente}`).value = txtRequiere;
+        worksheet.getCell(`C${filaCorriente}`).value = txtSolicitado;
+        worksheet.getCell(`D${filaCorriente}`).value = txtConfirmado;
+        worksheet.getCell(`E${filaCorriente}`).value = st.obs || '';
+
+        ['A', 'B', 'C', 'D', 'E'].forEach((col, cIdx) => {
+          const celda = worksheet.getCell(`${col}${filaCorriente}`);
+          celda.font = { name: 'Arial', size: 10, color: { argb: '1E293B' } };
+          celda.border = bordeGrisFino;
+          celda.alignment = { vertical: 'middle', horizontal: cIdx === 0 || cIdx === 4 ? 'left' : 'center' };
+
+          if (col === 'D' && txtConfirmado === 'CONFIRMADO') {
+            celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'D1FAE5' } }; 
+            celda.font = { name: 'Arial', size: 10, bold: true, color: { argb: '065F46' } };
+          }
+          if (col === 'C' && txtSolicitado === 'PENDIENTE' && txtRequiere === 'Sí') {
+            celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FCE7F3' } }; 
+            celda.font = { name: 'Arial', size: 10, bold: true, color: { argb: '9D174D' } };
+          }
+
+          if (col === 'E' && (celda.value.toString().toUpperCase().includes('JUNIO') || celda.value.toString().toUpperCase().includes('SEÑA'))) {
+            celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FEF9C3' } }; 
+            celda.font = { name: 'Arial', size: 10, bold: true, color: { argb: '92400E' } };
+          }
+        });
+
+        worksheet.getRow(filaCorriente).height = 22;
+        filaCorriente++;
+      });
+    }
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const nombreLimpio = c.escuela.replace(/[/\\?%*:|"<>]/g, '-');
+  const filename = `Contrato_${c.nro_interno || 'S-N'}_${nombreLimpio}.xlsx`;
+  
+  saveAs(new Blob([buffer]), filename);
+  showToast('📊 ¡Excel descargado exitosamente!');
+}
+
+// ── Gestión de Personal ──
+function abrirModalPersonal() {
+  renderPersonalList();
+  document.getElementById('modal-personal').classList.add('active');
+}
+
+function cerrarModalPersonal() {
+  document.getElementById('modal-personal').classList.remove('active');
+  // Reload turno detail so the select reflects updated personal list
+  if(activeTurnoKey) loadTurnoDetail(activeTurnoKey);
+}
+
+function renderPersonalList() {
+  const container = document.getElementById('personal-list-items');
+  if(personalList.length === 0) {
+    container.innerHTML = '<p class="personal-empty">No hay personal cargado todavía.</p>';
+    return;
+  }
+  container.innerHTML = personalList.map((p, idx) => `
+    <div class="personal-item">
+      <span><i class="ti ti-user" style="color:var(--teal); margin-right:0.5rem;"></i>${esc(p)}</span>
+      <button class="btn-del-personal" onclick="eliminarPersonal(${idx})" title="Eliminar">
+        <i class="ti ti-trash"></i>
+      </button>
+    </div>
+  `).join('');
+}
+
+function agregarPersonal() {
+  const input = document.getElementById('input-nuevo-personal');
+  const nombre = input.value.trim();
+  if(!nombre) { showToast('⚠️ Escribí un nombre antes de agregar.', true); return; }
+  if(personalList.includes(nombre)) { showToast('⚠️ Ese nombre ya existe en el listado.', true); return; }
+  personalList.push(nombre);
+  localStorage.setItem('tj_personal_v9', JSON.stringify(personalList));
+  input.value = '';
+  renderPersonalList();
+  showToast('✅ Personal agregado correctamente.');
+}
+
+function eliminarPersonal(idx) {
+  if(!confirm(`¿Eliminar "${personalList[idx]}" del listado de personal?`)) return;
+  personalList.splice(idx, 1);
+  localStorage.setItem('tj_personal_v9', JSON.stringify(personalList));
+  renderPersonalList();
+  showToast('🗑️ Personal eliminado.');
+}
+
+// ── Exportar a PDF ──
+function exportarContratoAPDF(contratoId) {
+  const c = db.find(x => x.id === contratoId);
+  if(!c) { showToast('⚠️ No se encontró el contrato.', true); return; }
+
+  const tCount = parseInt(c.cantidad_turnos || 1);
+  const lines = c.servicios ? c.servicios.split('\n').map(l => l.trim()).filter(l => l.length > 0) : [];
+
+  let turnosHtml = '';
+  for(let i=0; i<tCount; i++) {
+    const tKey = `${c.id}_${i}`;
+    const conf = c.turnosConfig && c.turnosConfig[i] ? c.turnosConfig[i] : { nombre: `Turno ${i+1}`, coordinador: 'No asignado' };
+
+    let rowsHtml = '';
+    if(lines.length === 0) {
+      rowsHtml = `<tr><td colspan="5" style="text-align:center; color:#94A3B8; font-style:italic; padding:12px;">Sin ítems cargados en el itinerario base.</td></tr>`;
+    } else {
+      lines.forEach((lineStr, lIdx) => {
+        const stateKey = `${tKey}_${lIdx}`;
+        const st = turnosState[stateKey] || { requiere:'si', solicitado:'', confirmado:'', obs:'' };
+        const txtRequiere = (st.requiere === 'si') ? 'Sí' : 'No';
+        let txtSolicitado = '-', txtConfirmado = '-';
+        let bgSol = '', bgCon = '', fgSol = '', fgCon = '';
+        if(txtRequiere === 'Sí') {
+          txtSolicitado = (st.solicitado === 'si') ? 'SÍ' : 'PENDIENTE';
+          txtConfirmado = (st.confirmado === 'si') ? 'CONFIRMADO' : 'SIN CONFIRMAR';
+          if(txtSolicitado === 'PENDIENTE') { bgSol='#FCE7F3'; fgSol='#9D174D'; }
+          else { bgSol='#ECFDF5'; fgSol='#065F46'; }
+          if(txtConfirmado === 'CONFIRMADO') { bgCon='#D1FAE5'; fgCon='#065F46'; }
+          else { bgCon='#FFF7ED'; fgCon='#92400E'; }
+        } else {
+          txtSolicitado = 'No requiere'; txtConfirmado = 'No requiere';
+          bgSol='#F1F5F9'; fgSol='#64748B'; bgCon='#F1F5F9'; fgCon='#64748B';
+        }
+        rowsHtml += `<tr>
+          <td style="padding:9px 10px; border-bottom:1px solid #E4EAF2; font-size:11px;">${esc(lineStr)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #E4EAF2; text-align:center; font-size:11px;">${txtRequiere}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #E4EAF2; text-align:center; font-size:10px; font-weight:700; background:${bgSol}; color:${fgSol};">${txtSolicitado}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #E4EAF2; text-align:center; font-size:10px; font-weight:700; background:${bgCon}; color:${fgCon};">${txtConfirmado}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #E4EAF2; font-size:11px; color:#475569;">${esc(st.obs||'')}</td>
+        </tr>`;
+      });
+    }
+
+    turnosHtml += `
+      <div style="margin-bottom:18px;">
+        <div style="background:#E0F7F5; border-left:4px solid #00C4B4; padding:8px 14px; border-radius:0 6px 6px 0; margin-bottom:8px;">
+          <span style="font-size:11px; font-weight:700; color:#004D40; text-transform:uppercase;">
+            ${esc(conf.nombre)} — Coordinador: ${esc(conf.coordinador || 'No asignado')}
+          </span>
+        </div>
+        <table style="width:100%; border-collapse:collapse; border:1px solid #E4EAF2; border-radius:8px; overflow:hidden;">
+          <thead>
+            <tr style="background:#1E293B;">
+              <th style="padding:9px 10px; text-align:left; font-size:10px; color:#fff; font-weight:700;">SERVICIO / PUNTO DEL ITINERARIO</th>
+              <th style="padding:9px 10px; text-align:center; font-size:10px; color:#fff; font-weight:700;">¿REQUIERE?</th>
+              <th style="padding:9px 10px; text-align:center; font-size:10px; color:#fff; font-weight:700;">¿SOLICITADO?</th>
+              <th style="padding:9px 10px; text-align:center; font-size:10px; color:#fff; font-weight:700;">¿CONFIRMADO?</th>
+              <th style="padding:9px 10px; text-align:left; font-size:10px; color:#fff; font-weight:700;">OBSERVACIONES</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  const printContent = `
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <title>Contrato ${esc(c.nro_interno)} – ${esc(c.escuela)}</title>
+      <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; padding: 28px 32px; color: #0D1B2A; font-size: 12px; }
+        @page { margin: 18mm 16mm; }
+        .header-brand { display:flex; align-items:center; gap:10px; margin-bottom:20px; border-bottom:2px solid #00C4B4; padding-bottom:14px; }
+        .brand-box { background:#0D1B2A; color:#00C4B4; font-size:18px; font-weight:900; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:8px; }
+        .brand-text h1 { font-size:16px; font-weight:900; color:#0D1B2A; }
+        .brand-text p { font-size:9px; color:#00C4B4; text-transform:uppercase; letter-spacing:1px; font-weight:700; }
+        .section-title { background:#2C3E50; color:#fff; padding:7px 14px; border-radius:6px 6px 0 0; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0; }
+        .data-table { width:100%; border-collapse:collapse; border:1px solid #E4EAF2; margin-bottom:20px; }
+        .data-table td { padding:9px 12px; border:1px solid #E4EAF2; font-size:11px; vertical-align:middle; }
+        .data-table td.lbl { background:#F1F5F9; font-weight:700; color:#1E293B; width:22%; }
+        .logistic-title { background:#0D1B2A; color:#fff; padding:8px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; border-radius:6px 6px 0 0; margin-bottom:8px; }
+        .footer { margin-top:28px; border-top:1px solid #E4EAF2; padding-top:12px; display:flex; justify-content:space-between; color:#94A3B8; font-size:9px; }
+        @media print { body { padding: 0; } }
+      </style>
+    </head>
+    <body>
+      <div class="header-brand">
+        <div class="brand-box">T</div>
+        <div class="brand-text">
+          <h1>Turijet</h1>
+          <p>Gestión Operativa</p>
+        </div>
+        <div style="margin-left:auto; text-align:right; color:#64748B; font-size:10px;">
+          <strong style="color:#0D1B2A; font-size:13px;">${esc(c.nro_interno)}</strong><br>
+          Generado: ${new Date().toLocaleDateString('es-AR')}
+        </div>
+      </div>
+
+      <div class="section-title">Datos Principales del Contrato</div>
+      <table class="data-table">
+        <tr>
+          <td class="lbl">Establecimiento:</td>
+          <td><strong>${esc(c.escuela)}</strong></td>
+          <td class="lbl">Nº Interno:</td>
+          <td><strong>${esc(c.nro_interno)}</strong></td>
+        </tr>
+        <tr>
+          <td class="lbl">Destino:</td>
+          <td>${esc(c.destino)}</td>
+          <td class="lbl">Cantidad de Pasajeros:</td>
+          <td>${esc(c.alumnos)}</td>
+        </tr>
+        <tr>
+          <td class="lbl">Fecha de Salida:</td>
+          <td>${esc(c.f_inicio)}</td>
+          <td class="lbl">Precio por Pasajero:</td>
+          <td>$ ${parseFloat(c.precio||0).toLocaleString('es-AR')}</td>
+        </tr>
+        <tr>
+          <td class="lbl">Fecha de Regreso:</td>
+          <td>${esc(c.f_fin)}</td>
+          <td class="lbl">Grado / División:</td>
+          <td>${esc(c.grado || '-')}</td>
+        </tr>
+      </table>
+
+      <div class="logistic-title">Desglose Logístico de Turnos por Servicio</div>
+      ${turnosHtml}
+
+      <div class="footer">
+        <span>Turijet · Gestión Operativa</span>
+        <span>Contrato: ${esc(c.nro_interno)} · ${esc(c.escuela)}</span>
+        <span>Impreso: ${new Date().toLocaleString('es-AR')}</span>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const win = window.open('', '_blank');
+  win.document.write(printContent);
+  win.document.close();
+  win.onload = () => { win.focus(); win.print(); };
+  showToast('🖨️ Abriendo vista de impresión PDF...');
+}
+
+function descargarBackup() {
+  const payload = {
+    app: "Turijet_Gestor_Operativo_V9",
+    timestamp: new Date().toISOString(),
+    db,
+    turnosState,
+    personalList
+  };
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+  const dlAnchor = document.createElement('a');
+  dlAnchor.setAttribute("href", dataStr);
+  dlAnchor.setAttribute("download", `turijet_backup_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.json`);
+  document.body.appendChild(dlAnchor);
+  dlAnchor.click();
+  dlAnchor.remove();
+}
+
+function cargarBackup(input) {
+  const file = input.files[0];
+  if(!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const payload = JSON.parse(e.target.result);
+      
+      if (payload.version === "tj_backup_v1" && Array.isArray(payload.db)) {
+        db = payload.db.map(old => {
+          let lineasItinerario = "";
+          if (Array.isArray(old.itinerario)) {
+            lineasItinerario = old.itinerario.join("\n");
+          } else if (typeof old.itinerario === "string") {
+            lineasItinerario = old.itinerario;
+          }
+          
+          let totalTurnos = parseInt(old.turnos || 1);
+          let configTurnos = [];
+          for (let i = 1; i <= totalTurnos; i++) {
+            configTurnos.push({ nombre: `Turno ${i}`, coordinador: "No asignado" });
+          }
+
+          return {
+            id: String(old.id || 'TJ-' + Date.now() + Math.random()),
+            escuela: old.escuela || "",
+            nro_interno: old.nro_interno || "",
+            destino: old.destino || "",
+            f_inicio: old.inicio || "",
+            f_fin: old.fin || "",
+            alumnos: String(old.pax || 0),
+            precio: String(old.precio || 0),
+            grado: old.grado || "",
+            cantidad_turnos: String(totalTurnos),
+            servicios: lineasItinerario,
+            turnosConfig: configTurnos
+          };
+        });
+        
+        turnosState = {};
+        Object.keys(payload).forEach(key => {
+          if (key !== "version" && key !== "exportDate" && key !== "db") {
+            turnosState[key] = payload[key];
+          }
+        });
+        
+      } else if (payload.app === "Turijet_Gestor_Operativo_V9") {
+        db = payload.db || [];
+        turnosState = payload.turnosState || {};
+        if(payload.personalList) personalList = payload.personalList;
+      } else {
+        showToast('⚠️ Estructura de archivo no reconocida.', true);
+        input.value = '';
+        return;
+      }
+      
+      const totalContratos = db.length;
+      const ok = confirm(`Vas a restaurar ${totalContratos} contratos en el gestor. Esta acción reemplazará la lista actual y no se puede deshacer.`);
+      if (!ok) { input.value = ''; return; }
+      
+      localStorage.setItem('tj_v9', JSON.stringify(db));
+      localStorage.setItem('tj_turnos_v9', JSON.stringify(turnosState));
+      localStorage.setItem('tj_personal_v9', JSON.stringify(personalList));
+      
+      renderDashboard();
+      renderContratos();
+      renderTurnos();
+      updateSidebarCount();
+      showToast(`✅ Backup restaurado: ${totalContratos} contratos importados.`);
+    } catch(err) {
+      showToast('⚠️ Error al leer el archivo de backup.', true);
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function fechaEnRango(check, start, end) {
+  if (!start || !end) return false;
+  const f = s => { 
+    if (s.includes('-')) { const [y, m, d] = s.split('-'); return new Date(y, m-1, d); }
+    else { const [d, m, y] = s.split('/'); return new Date(y, m-1, d); }
+  };
+  try { return f(check) >= f(start) && f(check) <= f(end); } catch { return false; }
+}
+
+function esc(v) { return (v||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ══════════════════════════════════════════════════════════════
+// MÓDULO: DESTINOS & ACTIVIDADES
+// ══════════════════════════════════════════════════════════════
+
+function guardarDestinosCatalog() {
+  localStorage.setItem('tj_destinos_v1', JSON.stringify(destinosCatalog));
+  updateSidebarCount();
+  poblarSelectDestino();
+}
+
+function poblarSelectDestino() {
+  const sel = document.getElementById('field-destino');
+  if(!sel) return;
+  const current = sel.value;
+  sel.innerHTML = '<option value="">— Seleccioná un destino —</option>';
+  destinosCatalog.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.id;
+    opt.textContent = d.nombre;
+    if(d.id === current) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// ── Vista: lista de destinos ──
+function renderDestinosCatalog() {
+  const container = document.getElementById('destinos-list-container');
+  if(destinosCatalog.length === 0) {
+    container.innerHTML = `<p style="color:var(--muted); font-size:0.9rem; text-align:center; padding:2rem 0;">
+      No hay destinos cargados. Hacé clic en <strong>Nuevo Destino</strong> para empezar.
+    </p>`;
+    return;
+  }
+  container.innerHTML = destinosCatalog.map(d => `
+    <div class="destino-card" id="dcard-${d.id}">
+      <div class="destino-card-header" onclick="toggleDestinoCard('${d.id}')">
+        <div class="destino-card-header-left">
+          <i class="ti ti-map-pin" style="font-size:1.1rem;"></i>
+          <h4>${esc(d.nombre)}</h4>
+          <span class="destino-badge-count">${d.actividades.length} actividad${d.actividades.length !== 1 ? 'es' : ''}</span>
+        </div>
+        <div class="destino-card-header-actions" onclick="event.stopPropagation()">
+          <button class="btn-icon" title="Editar nombre" onclick="editarDestino('${d.id}')"><i class="ti ti-edit"></i></button>
+          <button class="btn-icon btn-delete" title="Eliminar destino" onclick="eliminarDestino('${d.id}')"><i class="ti ti-trash"></i></button>
+          <i class="ti ti-chevron-down destino-chevron"></i>
+        </div>
+      </div>
+      <div class="destino-acts-body">
+
+        ${d.actividades.length === 0
+          ? `<p class="acts-empty-msg">Este destino aún no tiene actividades. Agregalas una por una o pegá una lista abajo.</p>`
+          : `<div class="acts-list">${d.actividades.map((a, i) => `
+              <div class="act-item-row">
+                <span><i class="ti ti-route" style="color:var(--teal); margin-right:0.35rem; font-size:0.85rem;"></i>${esc(a)}</span>
+                <button class="btn-del-act" title="Eliminar actividad" onclick="eliminarActividad('${d.id}', ${i})"><i class="ti ti-x"></i></button>
+              </div>`).join('')}
+            </div>`
+        }
+
+        <button class="btn-add-act" onclick="abrirModalActividad('${d.id}')">
+          <i class="ti ti-plus"></i> Agregar actividad
+        </button>
+
+        <!-- Zona de importación por pegado -->
+        <div class="acts-import-zone">
+          <div class="acts-import-zone-label">
+            <i class="ti ti-clipboard-text"></i> Importar lista de actividades
+          </div>
+          <textarea
+            class="acts-import-textarea"
+            id="import-ta-${d.id}"
+            placeholder="Pegá acá tu lista de actividades (una por línea)&#10;&#10;Ejemplo:&#10;Visita al lago&#10;Trekking al cerro&#10;Catamarán&#10;Museo regional"></textarea>
+          <div class="acts-import-actions">
+            <button class="btn-import-acts" onclick="importarActividadesPegadas('${d.id}')">
+              <i class="ti ti-list-check"></i> Importar a la lista
+            </button>
+            <span class="acts-import-hint">Una actividad por línea · Las repetidas se ignorarán</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleDestinoCard(id) {
+  const card = document.getElementById(`dcard-${id}`);
+  if(card) card.classList.toggle('open');
+}
+
+// ── CRUD Destinos ──
+function abrirModalNuevoDestino() {
+  document.getElementById('field-destino-id').value = '';
+  document.getElementById('field-destino-nombre').value = '';
+  document.getElementById('modal-destino-title').innerHTML = '<i class="ti ti-map-pin" style="color:var(--teal);"></i> &nbsp;Nuevo Destino';
+  document.getElementById('modal-destino').classList.add('active');
+  setTimeout(() => document.getElementById('field-destino-nombre').focus(), 100);
+}
+
+function editarDestino(id) {
+  const d = destinosCatalog.find(x => x.id === id);
+  if(!d) return;
+  document.getElementById('field-destino-id').value = d.id;
+  document.getElementById('field-destino-nombre').value = d.nombre;
+  document.getElementById('modal-destino-title').innerHTML = '<i class="ti ti-edit" style="color:var(--teal);"></i> &nbsp;Editar Destino';
+  document.getElementById('modal-destino').classList.add('active');
+  setTimeout(() => document.getElementById('field-destino-nombre').focus(), 100);
+}
+
+function cerrarModalDestino() {
+  document.getElementById('modal-destino').classList.remove('active');
+}
+
+function guardarDestino() {
+  const nombre = document.getElementById('field-destino-nombre').value.trim();
+  if(!nombre) { showToast('⚠️ Ingresá un nombre para el destino.', true); return; }
+  const id = document.getElementById('field-destino-id').value;
+  if(id) {
+    const d = destinosCatalog.find(x => x.id === id);
+    if(d) d.nombre = nombre;
+    showToast('✅ Destino actualizado.');
+  } else {
+    const newId = 'DEST-' + Date.now();
+    destinosCatalog.push({ id: newId, nombre, actividades: [] });
+    showToast('✅ Destino creado. Ahora podés agregarle actividades.');
+  }
+  guardarDestinosCatalog();
+  cerrarModalDestino();
+  renderDestinosCatalog();
+  // Expandir la card recién creada
+  if(!id) {
+    const last = destinosCatalog[destinosCatalog.length - 1];
+    setTimeout(() => {
+      const card = document.getElementById(`dcard-${last.id}`);
+      if(card) card.classList.add('open');
+    }, 50);
+  }
+}
+
+function eliminarDestino(id) {
+  const d = destinosCatalog.find(x => x.id === id);
+  if(!d) return;
+  const usados = db.filter(c => c.destino_id === id).length;
+  const msg = usados > 0
+    ? `¿Eliminar "${d.nombre}"? Está asociado a ${usados} contrato(s). El campo destino en esos contratos quedará vacío.`
+    : `¿Eliminar el destino "${d.nombre}"?`;
+  if(!confirm(msg)) return;
+  destinosCatalog = destinosCatalog.filter(x => x.id !== id);
+  guardarDestinosCatalog();
+  renderDestinosCatalog();
+  showToast('🗑️ Destino eliminado.');
+}
+
+// ── CRUD Actividades ──
+function abrirModalActividad(destinoId, actIndex = -1) {
+  const d = destinosCatalog.find(x => x.id === destinoId);
+  if(!d) return;
+  document.getElementById('field-act-destino-id').value = destinoId;
+  document.getElementById('field-act-index').value = actIndex;
+  document.getElementById('field-act-nombre').value = actIndex >= 0 ? (d.actividades[actIndex] || '') : '';
+  document.getElementById('modal-act-title').innerHTML = `<i class="ti ti-${actIndex >= 0 ? 'edit' : 'plus'}" style="color:var(--teal);"></i> &nbsp;${actIndex >= 0 ? 'Editar' : 'Nueva'} Actividad — <span style="color:var(--teal);">${esc(d.nombre)}</span>`;
+  document.getElementById('modal-actividad').classList.add('active');
+  setTimeout(() => document.getElementById('field-act-nombre').focus(), 100);
+}
+
+function cerrarModalActividad() {
+  document.getElementById('modal-actividad').classList.remove('active');
+}
+
+function guardarActividad() {
+  const nombre = document.getElementById('field-act-nombre').value.trim();
+  if(!nombre) { showToast('⚠️ Escribí el nombre de la actividad.', true); return; }
+  const destinoId = document.getElementById('field-act-destino-id').value;
+  const actIndex = parseInt(document.getElementById('field-act-index').value);
+  const d = destinosCatalog.find(x => x.id === destinoId);
+  if(!d) return;
+  if(actIndex >= 0) {
+    d.actividades[actIndex] = nombre;
+    showToast('✅ Actividad actualizada.');
+  } else {
+    d.actividades.push(nombre);
+    showToast('✅ Actividad agregada.');
+  }
+  guardarDestinosCatalog();
+  cerrarModalActividad();
+  renderDestinosCatalog();
+  setTimeout(() => {
+    const card = document.getElementById(`dcard-${destinoId}`);
+    if(card && !card.classList.contains('open')) card.classList.add('open');
+  }, 50);
+}
+
+function eliminarActividad(destinoId, actIndex) {
+  const d = destinosCatalog.find(x => x.id === destinoId);
+  if(!d) return;
+  if(!confirm(`¿Eliminar la actividad "${d.actividades[actIndex]}"?`)) return;
+  d.actividades.splice(actIndex, 1);
+  guardarDestinosCatalog();
+  renderDestinosCatalog();
+  setTimeout(() => {
+    const card = document.getElementById(`dcard-${destinoId}`);
+    if(card) card.classList.add('open');
+  }, 50);
+  showToast('🗑️ Actividad eliminada.');
+}
+
+function importarActividadesPegadas(destinoId) {
+  const d = destinosCatalog.find(x => x.id === destinoId);
+  if(!d) return;
+  const ta = document.getElementById(`import-ta-${destinoId}`);
+  if(!ta || !ta.value.trim()) {
+    showToast('⚠️ El área de pegado está vacía.', true);
+    return;
+  }
+  const lineas = ta.value
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l.length > 0);
+
+  if(lineas.length === 0) {
+    showToast('⚠️ No se detectaron actividades en el texto.', true);
+    return;
+  }
+
+  let agregadas = 0;
+  let duplicadas = 0;
+  lineas.forEach(linea => {
+    if(!d.actividades.includes(linea)) {
+      d.actividades.push(linea);
+      agregadas++;
+    } else {
+      duplicadas++;
+    }
+  });
+
+  guardarDestinosCatalog();
+  ta.value = '';
+  renderDestinosCatalog();
+  setTimeout(() => {
+    const card = document.getElementById(`dcard-${destinoId}`);
+    if(card) card.classList.add('open');
+  }, 50);
+
+  if(agregadas > 0 && duplicadas === 0) {
+    showToast(`✅ ${agregadas} actividad${agregadas !== 1 ? 'es' : ''} importada${agregadas !== 1 ? 's' : ''} correctamente.`);
+  } else if(agregadas > 0 && duplicadas > 0) {
+    showToast(`✅ ${agregadas} importada${agregadas !== 1 ? 's' : ''} · ${duplicadas} ya existían y se ignoraron.`);
+  } else {
+    showToast('ℹ️ Todas las actividades pegadas ya existían en la lista.');
+  }
+}
+
+// ── Dropdown de actividades en el modal de contrato ──
+function onDestinoChange(destinoId) {
+  const wrapper = document.getElementById('acts-panel-wrapper');
+  const body = document.getElementById('acts-dp-body');
+  const chevron = document.getElementById('acts-chevron');
+  const countEl = document.getElementById('acts-dp-count');
+  const titleEl = document.getElementById('acts-dp-title');
+
+  if(!destinoId) {
+    wrapper.style.display = 'none';
+    return;
+  }
+  const d = destinosCatalog.find(x => x.id === destinoId);
+  if(!d || d.actividades.length === 0) {
+    wrapper.style.display = 'none';
+    return;
+  }
+
+  wrapper.style.display = 'block';
+  titleEl.textContent = `Actividades de ${d.nombre}`;
+  countEl.textContent = `${d.actividades.length} disponibles`;
+
+  body.innerHTML = `
+    <div class="acts-cb-grid">
+      ${d.actividades.map((a, i) => `
+        <label class="acts-cb-item" id="acb-${i}" onclick="toggleActCb(${i})">
+          <input type="checkbox" id="acb-cb-${i}" value="${esc(a)}" onchange="styleActCb(${i})">
+          <span>${esc(a)}</span>
+        </label>`).join('')}
+    </div>
+    <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+      <button type="button" class="btn-acts-apply" onclick="aplicarActividadesSeleccionadas()">
+        <i class="ti ti-circle-check"></i> Agregar seleccionadas al itinerario
+      </button>
+      <button type="button" class="btn-acts-clear" onclick="limpiarActividadesItinerario('${destinoId}')">
+        <i class="ti ti-eraser"></i> Limpiar itinerario
+      </button>
+    </div>`;
+
+  // Abrir el panel automáticamente
+  body.classList.add('open');
+  chevron.classList.add('open');
+}
+
+function toggleActsPanel() {
+  const body = document.getElementById('acts-dp-body');
+  const chevron = document.getElementById('acts-chevron');
+  body.classList.toggle('open');
+  chevron.classList.toggle('open');
+}
+
+function toggleActCb(i) {
+  const cb = document.getElementById(`acb-cb-${i}`);
+  cb.checked = !cb.checked;
+  styleActCb(i);
+}
+function styleActCb(i) {
+  const item = document.getElementById(`acb-${i}`);
+  const cb = document.getElementById(`acb-cb-${i}`);
+  if(cb.checked) item.classList.add('checked');
+  else item.classList.remove('checked');
+}
+
+function aplicarActividadesSeleccionadas() {
+  const checks = document.querySelectorAll('#acts-dp-body .acts-cb-item input:checked');
+  if(checks.length === 0) { showToast('⚠️ Seleccioná al menos una actividad.', true); return; }
+  const textarea = document.getElementById('field-servicios');
+  const actuales = textarea.value.trim() ? textarea.value.trim().split('\n').map(l => l.trim()) : [];
+  const nuevas = Array.from(checks).map(c => c.value).filter(v => !actuales.includes(v));
+  if(nuevas.length === 0) { showToast('ℹ️ Esas actividades ya están en el itinerario.'); return; }
+  textarea.value = [...actuales, ...nuevas].join('\n');
+  checks.forEach(c => { c.checked = false; styleActCb(c.id.replace('acb-cb-','')); });
+  showToast(`✅ ${nuevas.length} actividad(es) agregada(s) al itinerario.`);
+}
+
+function limpiarActividadesItinerario(destinoId) {
+  const d = destinosCatalog.find(x => x.id === destinoId);
+  if(!d) return;
+  const textarea = document.getElementById('field-servicios');
+  const lineas = textarea.value.trim() ? textarea.value.trim().split('\n') : [];
+  const filtradas = lineas.filter(l => !d.actividades.includes(l.trim()));
+  textarea.value = filtradas.join('\n');
+  showToast('🧹 Actividades del destino removidas del itinerario.');
+}
+
+// ══════════════════════════════════════════════════════════════
+
+let toastTimer;
+function showToast(msg, isErr = false) {
+  const t = document.getElementById('toast');
+  const m = document.getElementById('toast-msg');
+  m.innerText = msg;
+  
+  if(isErr) {
+    t.style.background = '#7a1c1c';
+    t.querySelector('i').className = 'ti ti-circle-x';
+    t.querySelector('i').style.color = '#ff5252';
+  } else {
+    t.style.background = '#0D1B2A';
+    t.querySelector('i').className = 'ti ti-circle-check';
+    t.querySelector('i').style.color = '#00C4B4';
+  }
+  
+  t.classList.add('active');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('active'); }, 3500);
+}
+
+function procesarOCR(input) {
+  const file = input.files[0];
+  if(!file) return;
+  
+  const loader = document.getElementById('ocr-loader');
+  loader.classList.add('active');
+  
+  Tesseract.recognize(file, 'spa', { logger: m => console.log(m) })
+    .then(({ data: { text } }) => {
+      console.log("TEXTO DETECTADO POR OCR:", text);
+      mapearTextoAFormulario(text);
+      showToast("🧠 Datos mapeados desde la captura con éxito.");
+    })
+    .catch(err => {
+      console.error(err);
+      showToast("⚠️ Falló el escaneo de la imagen.", true);
+    })
+    .finally(() => {
+      loader.classList.remove('active');
+      input.value = '';
+    });
+}
+
+function mapearTextoAFormulario(txt) {
+  const lines = txt.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  
+  let escuela = "";
+  let nro_interno = "";
+  let destino = "";
+  let inicio = "";
+  let fin = "";
+  let pax = "";
+  let precio = "";
+  let grado = "";
+  let turnos = "1";
+  let itinerario = [];
+  
+  lines.forEach(line => {
+    const lower = line.toLowerCase();
+    
+    if(lower.includes("escuela:") || lower.includes("escuela/institución:") || lower.includes("institucion:")) {
+      escuela = line.replace(/.*?(escuela:|institución:|institucion:)/i, "").trim();
+    }
+    else if(lower.includes("nro interno:") || lower.includes("interno:") || lower.includes("nro_interno:")) {
+      nro_interno = line.replace(/.*?(nro interno:|interno:|nro_interno:)/i, "").trim();
+    }
+    else if(lower.includes("destino:")) {
+      destino = line.replace(/.*?(destino:)/i, "").trim();
+    }
+    else if(lower.includes("fecha inicio:") || lower.includes("inicio:")) {
+      inicio = line.replace(/.*?(fecha inicio:|inicio:)/i, "").trim();
+    }
+    else if(lower.includes("fecha fin:") || lower.includes("fin:")) {
+      fin = line.replace(/.*?(fecha fin:|fin:)/i, "").trim();
+    }
+    else if(lower.includes("cantidad de alumnos:") || lower.includes("alumnos:") || lower.includes("pax:")) {
+      pax = line.replace(/.*?(cantidad de alumnos:|alumnos:|pax:)/i, "").replace(/\D/g, "").trim();
+    }
+    else if(lower.includes("precio por pasajero:") || lower.includes("precio:") || lower.includes("valor:")) {
+      precio = line.replace(/.*?(precio por pasajero:|precio:|valor:)/i, "").replace(/\D/g, "").trim();
+    }
+    else if(lower.includes("grado:") || lower.includes("division:") || lower.includes("división:")) {
+      grado = line.replace(/.*?(grado:|division:|división:)/i, "").trim();
+    }
+    else if(lower.includes("turnos:") || lower.includes("cantidad de turnos:")) {
+      turnos = line.replace(/.*?(turnos:|cantidad de turnos:)/i, "").replace(/\D/g, "").trim() || "1";
+    }
+    else if(line.startsWith('*') || line.startsWith('•') || line.startsWith('-')) {
+      itinerario.push(line);
+    }
+  });
+  
+  if(!escuela) {
+    for(let i=0; i<Math.min(3, lines.length); i++){
+      if(!lines[i].toLowerCase().includes("turijet") && lines[i].length > 4) {
+        escuela = lines[i];
+        break;
+      }
+    }
+  }
+  
+  if(nro_interno) document.getElementById('field-nro-interno').value = nro_interno;
+  if(escuela) document.getElementById('field-escuela').value = escuela;
+  if(grado) document.getElementById('field-grado').value = grado;
+  if(destino) {
+    // Intentar mapear texto de OCR a un destino del catálogo
+    const norm = destino.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+    const match = destinosCatalog.find(d =>
+      d.nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(norm) ||
+      norm.includes(d.nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))
+    );
+    if(match) {
+      document.getElementById('field-destino').value = match.id;
+      onDestinoChange(match.id);
+    }
+  }
+  if(inicio) document.getElementById('field-f-inicio').value = inicio;
+  if(fin) document.getElementById('field-f-fin').value = fin;
+  if(pax) document.getElementById('field-alumnos').value = pax;
+  if(precio) document.getElementById('field-precio').value = precio;
+  if(turnos) document.getElementById('field-cantidad-turnos').value = turnos;
+  if(itinerario.length > 0) document.getElementById('field-servicios').value = itinerario.join('\n');
+}
+</script>
+</body>
+</html>
